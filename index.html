@@ -88,6 +88,8 @@ nav a.on{color:var(--acc);border-color:var(--acc)}
 #print{display:none}body.imprimiendo>*:not(#print){display:none!important}body.imprimiendo #print{display:block;background:#fff;color:#000;min-height:100vh}
 .etqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(62mm,1fr));gap:4mm;padding:6mm}.etq{border:1px dashed #999;border-radius:3mm;padding:4mm;text-align:center;break-inside:avoid;display:flex;flex-direction:column;align-items:center;gap:1mm}
 .etq img{width:42mm;height:42mm;image-rendering:pixelated}.etq b{font-size:16pt;line-height:1.1}.etq span{font-size:9pt;color:#444}.etq small{font-size:7pt;color:#777}
+.gal{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.gal img,.gi img{width:84px;height:84px;object-fit:cover;border-radius:8px;cursor:zoom-in;background:var(--line)}.gi{position:relative}.gx{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;border:0;background:var(--bad);color:#fff;font-size:18px;line-height:1;cursor:pointer}
+#lb{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:zoom-out}#lb[hidden]{display:none}#lb img{max-width:96vw;max-height:86vh;object-fit:contain}#lb span{color:#ccc;font-size:13px}
 @media print{.noimp{display:none!important}@page{margin:8mm}}
 @media(max-width:600px){.who{display:none}.top .in{flex-wrap:nowrap}.brand{font-size:16px;margin-right:auto}nav{order:3}.top .in{flex-wrap:wrap}}
 .seg{display:inline-flex;align-items:center;gap:6px;margin:0;padding:6px 12px;border:1px solid var(--line);border-radius:6px;color:var(--ink);font-size:14px;cursor:pointer;background:var(--card)}.seg input{width:18px;height:18px;margin:0}.seg:has(input:checked){border-color:var(--ok);color:var(--ok)}.seg.mal:has(input:checked){border-color:var(--bad);color:var(--bad)}
@@ -205,7 +207,7 @@ const db={
     const {error}=await sb.from(t).delete().eq('id',id);if(error)throw error;S[t]=S[t].filter(x=>x.id!==id);
   }
 };
-const intenta=async(f)=>{try{await f()}catch(err){toast('Error: '+(err.message||err))}};
+const intenta=async(f)=>{try{await f()}catch(err){toast('Error: '+traduce(err.message||err))}};
 
 /* ---------- Ayudas ---------- */
 const byId=(t,id)=>S[t].find(x=>x.id===id);
@@ -335,7 +337,7 @@ function relevoCard(r,pend){const yo=(r.leidos||[]).some(l=>l.nombre===me.nombre
   const bloque=(t,v)=>v?`<div style="margin-top:8px"><b class="sm">${t}</b><div class="pre">${e(v)}</div></div>`:'';
   return `<article class="card" style="margin-bottom:12px;${pend?'border-color:var(--bad)':''}">
     <div class="row"><h3 style="font-size:17px;margin-right:auto">${e(fdia(r.fecha))} · Turno de ${e(r.turno.toLowerCase())} · ${e(r.usuario)}</h3>${!mio&&!yo?`<button class="btn p s" data-leer="${e(r.id)}">Marcar como leído</button>`:''}</div>
-    ${bloque('Incidencias del turno',r.incidencias)}${bloque('Queda pendiente',r.pendientes)}${bloque('Avisos para el siguiente',r.avisos)}
+    ${bloque('Incidencias del turno',r.incidencias)}${bloque('Queda pendiente',r.pendientes)}${bloque('Avisos para el siguiente',r.avisos)}${galeria(r.fotos)}
     <details style="margin-top:8px"><summary class="sm" style="cursor:pointer">Lo que pasó en la app durante el turno</summary>${resumenHTML(resumenTurno(r.fecha,r.turno))}</details>
     <div class="m sm mute" style="margin-top:6px">${(r.leidos||[]).length?'Leído por: '+(r.leidos||[]).map(l=>e(l.nombre)+' ('+e(fd(l.fecha))+')').join(', '):'Nadie lo ha leído todavía'}</div></article>`}
 function relevo(){const p=sinLeer(),pid=new Set(p.map(r=>r.id)),l=[...S.relevos].sort((a,b)=>(b.fecha+pad(TURNOS[b.turno])).localeCompare(a.fecha+pad(TURNOS[a.turno]))||b.creado.localeCompare(a.creado)).filter(r=>!pid.has(r.id)).slice(0,30);
@@ -354,11 +356,12 @@ function formRelevo(){const {turno,fecha}=turnoActual();
     <label for="ri">Incidencias del turno</label><textarea id="ri" placeholder="Averías, paradas, problemas en montajes, falta de personal…"></textarea>
     <label for="rp">Queda pendiente</label><textarea id="rp" placeholder="Cambios a medias, cosas que hay que revisar…"></textarea>
     <label for="ra">Avisos para el siguiente turno</label><textarea id="ra" placeholder="Cambios de referencia previstos, material que va a llegar…"></textarea>
+    ${fotosPicker('rl')}
     <div class="row" style="margin-top:14px"><button class="btn p">Guardar relevo</button></div></form>`);
-  const pr=()=>{$('#rres').innerHTML=resumenHTML(resumenTurno($('#rf').value,$('#rt').value))};pr();$('#rf').onchange=pr;$('#rt').onchange=pr;
+  engancharFotos('rl');const pr=()=>{$('#rres').innerHTML=resumenHTML(resumenTurno($('#rf').value,$('#rt').value))};pr();$('#rf').onchange=pr;$('#rt').onchange=pr;
   $('#f').onsubmit=ev=>{ev.preventDefault();const o={fecha:$('#rf').value,turno:$('#rt').value,usuario:me.nombre,incidencias:$('#ri').value.trim(),pendientes:$('#rp').value.trim(),avisos:$('#ra').value.trim(),leidos:[]};
     if(!o.incidencias&&!o.pendientes&&!o.avisos)return toast('Escribe algo en el relevo (aunque sea «sin novedad»)');
-    intenta(async()=>{await db.ins('relevos',o);$('#ov').hidden=true;location.hash='relevo';vista();toast('Relevo guardado')})};
+    intenta(async()=>{const fs=fotosDe('rl');if(fs.length)toast('Subiendo fotos…');await db.ins('relevos',conFotos(o,await subirVarias(fs,'relevos','relevo')));$('#ov').hidden=true;location.hash='relevo';vista();toast('Relevo guardado')})};
 }
 
 /* ---- Planta: cada nave como plano ---- */
@@ -561,11 +564,11 @@ function hacerCambio(id){const c=byId('cambios',id),m=byId('ubicaciones',c.maqui
     ${n?`<p>Entra <b>${e(n.codigo)}</b> ${e(n.nombre)}</p>`:''}
     ${c.notas?`<div class="msg sm pre">${e(c.notas)}</div>`:''}
     ${checklistHTML(chk,'h')}
-    <label for="hp">¿Algún problema en el cambio? (vacío si todo bien)</label><textarea id="hp" placeholder="Se abrirá una incidencia con esto"></textarea>
+    <label for="hp">¿Algún problema en el cambio? (vacío si todo bien)</label><textarea id="hp" placeholder="Se abrirá una incidencia con esto"></textarea>${fotosPicker('hc','Fotos del problema')}
     ${filasMaterial()}
     <label for="hn">Notas</label><input id="hn">
     <div class="row" style="margin-top:14px"><button class="btn p">Terminar cambio</button></div></form>`);
-  engancharChecklist('h');
+  engancharChecklist('h');engancharFotos('hc');
   $('#f').onsubmit=ev=>{ev.preventDefault();const res=leerChecklist(chk,'h');if(chk.length&&!res)return toast('Marca todos los puntos de la checklist (Bien o Mal)');
     const dest=s?$('#hd').value:null;if(s&&!dest)return toast('Elige dónde se guarda el que sale');const pb=$('#hp').value.trim(),mat=leerMaterial(),nt=$('#hn').value.trim();
     intenta(async()=>{const fin=now();
@@ -573,7 +576,7 @@ function hacerCambio(id){const c=byId('cambios',id),m=byId('ubicaciones',c.maqui
       if(n){const desde=n.ubicacion_id;await db.upd('utillajes',n.id,{estado:'montado',ubicacion_id:c.maquina_id});
         const mv={utillaje_id:n.id,usuario:me.nombre,accion:'montado',desde_id:desde,hacia_id:c.maquina_id,notas:'Cambio planificado'+(c.inicio_en?` (${minDur(c.inicio_en,fin)} min)`:'')+(nt?' · '+nt:'')};if(res)mv.checklist=res;await db.ins('movimientos',mv);
         await incidenciaChecklist(n.id,c.maquina_id,res);
-        if(pb)await db.ins('incidencias',{utillaje_id:n.id,ubicacion_id:c.maquina_id,usuario:me.nombre,titulo:pb.split('\n')[0].slice(0,80),problema:pb,solucion:'',estado:'abierta'});
+        if(pb){const fotos=await subirVarias(fotosDe('hc'),'incidencias','problema');await db.ins('incidencias',conFotos({utillaje_id:n.id,ubicacion_id:c.maquina_id,usuario:me.nombre,titulo:pb.split('\n')[0].slice(0,80),problema:pb,solucion:'',estado:'abierta'},fotos))}
         for(const r of mat)await db.ins('movimientos_stock',{articulo_id:r.a,cantidad:-r.c,motivo:'consumo',usuario:me.nombre,utillaje_id:n.id,notas:'Cambio en '+(m?.nombre||'')});}
       await db.upd('cambios',id,{estado:'hecho',hecho_por:me.nombre,hecho_en:fin,...(c.inicio_en?{}:{inicio_en:fin})});
       $('#ov').hidden=true;location.hash='cambios';vista();toast('Cambio terminado'+(chkMal(res).length||pb?' · incidencia abierta':''));avisoMinimo(mat.map(r=>r.a))})};
@@ -716,6 +719,26 @@ async function subirFoto(uid,file){const {blob,url}=await reducir(file,modo==='p
   if(error)throw new Error(/bucket|not found/i.test(error.message)?'Falta la carpeta de fotos: ejecuta schema_v4.sql en Supabase':error.message);
   await db.upd('utillajes',uid,{foto:p})}
 
+/* ================= v5: fotos en incidencias, relevos y cambios ================= */
+// Sube una foto (reducida) y devuelve dónde quedó: ruta en Storage, o la imagen entera en modo prueba.
+async function subirArchivo(file,carpeta){const {blob,url}=await reducir(file,modo==='prueba'?400:1400);if(modo==='prueba')return url;
+  const p=`${carpeta}/${Date.now()}-${Math.random().toString(36).slice(2,7)}.jpg`;const {error}=await sb.storage.from('fotos').upload(p,blob,{contentType:'image/jpeg'});
+  if(error)throw new Error(/bucket|not found/i.test(error.message)?'Falta la carpeta de fotos: ejecuta schema_v4.sql en Supabase':error.message);return p}
+async function subirVarias(files,carpeta,tipo){const r=[];for(const f of files)r.push({p:await subirArchivo(f,carpeta),t:tipo,u:me.nombre,f:now()});return r}
+// Selector de fotos para un formulario: botón + miniaturas; las fotos se guardan al pulsar Guardar.
+const sel={};
+const fotosPicker=(pre,txt)=>{sel[pre]=[];return `<div class="sec" style="margin-top:10px"><label class="btn" style="margin:0;display:inline-flex;align-items:center;color:var(--ink);font-size:15px">${txt||'Añadir fotos'}<input type="file" accept="image/*" capture="environment" multiple data-fp="${pre}" hidden></label><div class="gal" id="fp-${pre}"></div></div>`};
+function engancharFotos(pre){const inp=document.querySelector(`[data-fp="${pre}"]`);if(!inp)return;
+  const pinta=()=>{$('#fp-'+pre).innerHTML=sel[pre].map((f,i)=>`<span class="gi"><img src="${e(f._u)}" alt=""><button type="button" class="gx" data-q="${i}" aria-label="Quitar foto">×</button></span>`).join('');
+    $('#fp-'+pre).querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{sel[pre].splice(+b.dataset.q,1);pinta()})};
+  inp.onchange=()=>{for(const f of inp.files){f._u=URL.createObjectURL(f);sel[pre].push(f)}inp.value='';pinta()}}
+const fotosDe=pre=>sel[pre]||[];
+// Galería para ver fotos guardadas; al tocar una se ve en grande.
+const galeria=(fotos,titulo)=>fotos?.length?`<div class="sec">${titulo?`<b class="sm">${titulo}</b>`:''}<div class="gal">${fotos.map(f=>`<img src="${e(fotoUrl(f.p))}" alt="Foto ${e(f.t||'')}" data-lb="${e(fotoUrl(f.p))}" loading="lazy" title="${e((f.u||'')+' · '+fd(f.f))}">`).join('')}</div></div>`:'';
+document.addEventListener('click',ev=>{const im=ev.target.closest('[data-lb]');if(!im)return;let lb=$('#lb');if(!lb){lb=document.createElement('div');lb.id='lb';lb.onclick=()=>lb.hidden=true;document.body.appendChild(lb)}
+  lb.innerHTML=`<img src="${e(im.dataset.lb)}" alt=""><span>Toca para cerrar</span>`;lb.hidden=false});
+const conFotos=(o,f)=>f.length?{...o,fotos:f}:o;
+
 /* ---------- Ajustes: aquí se "configura" la app sin programar ---------- */
 function ajustes(){
   const adm=esAdmin();
@@ -841,20 +864,27 @@ function formIncidencia(uid0){
   abrir(cab('Nueva incidencia')+`<form id="f" class="card">
     <label for="iu">Utillaje</label><select id="iu" required>${S.utillajes.map(u=>`<option value="${e(u.id)}" ${u.id===uid0?'selected':''}>${e(u.codigo+' · '+u.nombre)}</option>`).join('')}</select>
     <label for="pt">Problema (resumen)</label><input id="pt" required><label for="pd">Qué pasó</label><textarea id="pd"></textarea>
+    ${fotosPicker('ni','Añadir fotos del problema')}
     <label for="ps">Cómo se solucionó (vacío si sigue pendiente)</label><textarea id="ps"></textarea>
     <div class="row" style="margin-top:14px"><button class="btn p">Guardar</button></div></form>`);
-  $('#f').onsubmit=ev=>{ev.preventDefault();const u=byId('utillajes',$('#iu').value),s=$('#ps').value.trim();
-    intenta(async()=>{const n=await db.ins('incidencias',{utillaje_id:u.id,ubicacion_id:u.ubicacion_id,usuario:me.nombre,titulo:$('#pt').value.trim(),problema:$('#pd').value.trim(),solucion:s,estado:s?'cerrada':'abierta',...(s?{cerrada_por:me.nombre,cerrada_en:now()}:{})});verInc(n.id);toast('Incidencia guardada')})};
+  engancharFotos('ni');
+  $('#f').onsubmit=ev=>{ev.preventDefault();const u=byId('utillajes',$('#iu').value),s=$('#ps').value.trim(),fs=fotosDe('ni');
+    intenta(async()=>{if(fs.length)toast('Subiendo fotos…');const fotos=await subirVarias(fs,'incidencias','problema');
+      const n=await db.ins('incidencias',conFotos({utillaje_id:u.id,ubicacion_id:u.ubicacion_id,usuario:me.nombre,titulo:$('#pt').value.trim(),problema:$('#pd').value.trim(),solucion:s,estado:s?'cerrada':'abierta',...(s?{cerrada_por:me.nombre,cerrada_en:now()}:{})},fotos));verInc(n.id);toast('Incidencia guardada')})};
 }
 function verInc(id){
   const i=byId('incidencias',id);if(!i)return;const u=byId('utillajes',i.utillaje_id);const ms=S.mensajes.filter(m=>m.incidencia_id===id).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   abrir(cab(e(i.titulo),`<a href="#" data-u="${e(u?.id)}">${e(u?.codigo)} · ${e(u?.nombre)}</a>`)+`<div class="card"><div class="row" style="margin-bottom:8px">${chip(i.estado)}<span class="sm mute">${e(fd(i.fecha))} · ${e(i.usuario)} · ${e(ruta(i.ubicacion_id))}</span></div>
     <p style="margin:0 0 8px">${e(i.problema)||'<span class="mute">Sin detalle</span>'}</p>
-    ${i.estado==='cerrada'?`<div class="msg"><b>Solución:</b> ${e(i.solucion)}<div class="m">Resuelta por ${e(i.cerrada_por)} · ${e(fd(i.cerrada_en))}</div></div><button class="btn s" id="reab">Reabrir</button>`
-    :`<form id="fs"><label for="ss">Cómo se solucionó</label><textarea id="ss" required></textarea>${filasMaterial()}<button class="btn p" style="margin-top:8px">Marcar como resuelta</button></form>`}</div>
+    ${galeria((i.fotos||[]).filter(f=>f.t!=='solucion'),'Fotos del problema')}${galeria((i.fotos||[]).filter(f=>f.t==='solucion'),'Fotos de cómo quedó')}
+    ${i.estado==='cerrada'?`<div class="msg"><b>Solución:</b> ${e(i.solucion)}<div class="m">Resuelta por ${e(i.cerrada_por)} · ${e(fd(i.cerrada_en))}</div></div><div class="row" style="margin-top:8px"><button class="btn s" id="reab">Reabrir</button><label class="btn s" style="margin:0;display:inline-flex;align-items:center;color:var(--ink);font-size:14px">Añadir foto<input type="file" accept="image/*" capture="environment" multiple id="ifa" hidden></label></div>`
+    :`<form id="fs"><label for="ss">Cómo se solucionó</label><textarea id="ss" required></textarea>${fotosPicker('rs','Fotos de cómo quedó')}${filasMaterial()}<div class="row" style="margin-top:8px"><button class="btn p">Marcar como resuelta</button><label class="btn" style="margin:0;display:inline-flex;align-items:center;color:var(--ink);font-size:15px">Añadir foto del problema<input type="file" accept="image/*" capture="environment" multiple id="ifa" hidden></label></div></form>`}</div>
     ${(()=>{const mu=S.movimientos_stock.filter(m=>m.incidencia_id===id);return mu.length?`<div class="sec"><h3 class="h2">Material usado</h3>${mu.map(m=>`<div class="msg">${e(-m.cantidad)} ${e(byId('articulos',m.articulo_id)?.unidad)} · ${e(byId('articulos',m.articulo_id)?.nombre)}<div class="m">${e(m.usuario)} · ${e(fd(m.fecha))}</div></div>`).join('')}</div>`:''})()}
     <div class="sec"><h3 class="h2">Conversación</h3>${ms.map(m=>msgHTML(m)).join('')}<form id="fc" class="row"><input id="tc" placeholder="Pregunta o aporta algo…" required style="flex:1 1 200px"><button class="btn p">Enviar</button></form></div>`);
-  $('#fs')?.addEventListener('submit',ev=>{ev.preventDefault();const mat=leerMaterial();intenta(async()=>{await db.upd('incidencias',id,{solucion:$('#ss').value.trim(),estado:'cerrada',cerrada_por:me.nombre,cerrada_en:now()});
+  engancharFotos('rs');
+  $('#ifa')?.addEventListener('change',ev=>{const fs=[...ev.target.files];if(fs.length)intenta(async()=>{toast('Subiendo fotos…');const nv=await subirVarias(fs,'incidencias',i.estado==='cerrada'?'solucion':'problema');await db.upd('incidencias',id,{fotos:[...(i.fotos||[]),...nv]});verInc(id);toast('Foto guardada')})});
+  $('#fs')?.addEventListener('submit',ev=>{ev.preventDefault();const mat=leerMaterial(),fs=fotosDe('rs');intenta(async()=>{if(fs.length)toast('Subiendo fotos…');const nv=await subirVarias(fs,'incidencias','solucion');
+    await db.upd('incidencias',id,{solucion:$('#ss').value.trim(),estado:'cerrada',cerrada_por:me.nombre,cerrada_en:now(),...(nv.length?{fotos:[...(i.fotos||[]),...nv]}:{})});
     for(const r of mat)await db.ins('movimientos_stock',{articulo_id:r.a,cantidad:-r.c,motivo:'consumo',usuario:me.nombre,incidencia_id:id,utillaje_id:i.utillaje_id,notas:'Incidencia: '+i.titulo});
     verInc(id);toast(mat.length?'Resuelta y material descontado':'Resuelta');avisoMinimo(mat.map(r=>r.a))})});
   $('#reab')?.addEventListener('click',()=>intenta(async()=>{await db.upd('incidencias',id,{estado:'abierta'});verInc(id)}));
@@ -892,6 +922,7 @@ const traduce=m=>{m=String(m||'');
   if(/invalid.*email|Unable to validate email/i.test(m))return 'Ese email no es válido (revisa que no tenga tildes ni espacios).';
   if(/Invalid API key|No API key|JWT/i.test(m))return 'La clave de Supabase de la app no es válida. Revisa CONFIG en index.html. ('+m+')';
   if(/Failed to fetch|NetworkError/i.test(m))return 'No se puede conectar con Supabase. Revisa la URL de CONFIG y tu conexión.';
+  if(/fotos/i.test(m)&&/column|schema cache/i.test(m))return 'Falta ejecutar schema_v5.sql en Supabase (fotos en incidencias y relevos).';
   if(/relation .* does not exist|Could not find the table/i.test(m))return 'Faltan las tablas: ejecuta schema.sql en Supabase → SQL Editor. ('+m+')';
   return m};
 function login(err){
