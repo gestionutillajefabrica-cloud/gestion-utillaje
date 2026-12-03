@@ -25,6 +25,7 @@ Sin sesión iniciada **no se ve nada**. Con una cuenta recién creada **tampoco*
 | 8.26 Requisitos de seguridad de las aplicaciones | Todo lo que se muestra se escapa (no se puede inyectar código). Política de seguridad de contenido (CSP): la página solo carga código de sitios permitidos y solo habla con Supabase. Sin datos secretos en el código: la clave de la app es la publicable. |
 | 8.25 Ciclo de vida de desarrollo seguro · 8.29 Pruebas de seguridad | Cada cambio pasa por la rama `dev`. GitHub ejecuta las pruebas de la app y las **pruebas de seguridad de la base de datos** (`tests-bd/`) antes de publicar. Si alguna falla, no se publica. |
 | 8.32 Gestión de cambios | Cambios de base de datos en archivos `schema_vN.sql` numerados, que solo añaden (no borran datos). Historial completo en Git. |
+| 8.13 Copias de seguridad | Copia **diaria, cifrada (AES-256)** de la base de datos y de las cuentas, guardada 30 días en GitHub. Procedimiento de recuperación probado: `docs/copias.md`. |
 | 5.34 Privacidad y datos personales (RGPD) | Datos en la UE (Supabase, Irlanda). Datos personales mínimos: nombre y email de los usuarios. |
 
 ## Configuración a mano en Supabase (revisar al poner en producción)
@@ -38,7 +39,8 @@ Sin sesión iniciada **no se ve nada**. Con una cuenta recién creada **tampoco*
 
 ## Pendiente / recomendado
 
-- **Copia de seguridad diaria cifrada** de la base de datos (el plan gratuito de Supabase no guarda copias descargables). Se puede hacer con una tarea de GitHub, como en la app de gestión de fábrica.
+- Copia de las **fotos** (ahora solo se copia la base de datos).
+- Hacer una **prueba de recuperación** de verdad cada 6 meses (descargar una copia, abrirla y comprobarla).
 - **Verificación en dos pasos (2FA)** para el admin dentro de la app.
 - Revisar cada 6 meses la lista de usuarios y quitar el acceso a quien ya no lo necesite.
 

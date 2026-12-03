@@ -25,6 +25,7 @@ App para que los gestores de la fábrica tengan controlado todo el utillaje (mol
 
 - **Base de datos:** Supabase (plan gratis), proyecto `Gestion-utillaje` (vaxwffyapagugnrusxfq, Irlanda), cuenta propia de la app.
 - **Publicación:** GitHub Pages (gratis), desde la rama `main`. Los cambios se suben a `dev`; GitHub pasa las pruebas y, si todo va bien, los pasa a `main`.
+- **Copias de seguridad:** cada noche, cifradas, 30 días (ver `docs/copias.md`).
 - **Mantener activo:** una tarea diaria de GitHub consulta Supabase para que no se pause por inactividad (plan gratis).
 - **Base configurable:** los tipos de utillaje, sus campos y las ubicaciones se crean desde *Ajustes* en la propia app. Para usarla en otro departamento no hace falta programar.
 - **Historial:** cada movimiento se guarda y no se puede editar ni borrar.

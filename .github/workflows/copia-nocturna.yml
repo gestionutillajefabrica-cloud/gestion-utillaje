@@ -1,0 +1,107 @@
+# Copia de seguridad cada noche de la base de datos de Gestión de Utillaje
+# (el plan gratis de Supabase no guarda copias que se puedan descargar).
+# - Copia todas las tablas de la app (esquema public) con pg_dump, comprueba que traen datos,
+#   la comprime y la CIFRA con la clave COPIA_CLAVE (solo la tiene el responsable). Se guarda 30 días en GitHub
+#   (Actions → «Copia nocturna» → la ejecución → Artifacts). Sin la clave no se puede abrir, aunque el repositorio sea público.
+# - Las FOTOS no van en esta copia (están en Supabase Storage, no en la base de datos).
+# Necesita dos secretos en GitHub (Settings → Secrets and variables → Actions → New repository secret):
+#   SUPABASE_DB_URL  = la dirección «Session pooler» de Supabase (botón Connect), con la contraseña de la base de datos.
+#   COPIA_CLAVE      = una frase larga que elijas tú y guardes en un sitio seguro (sin ella no se recupera nada).
+# Cómo recuperar una copia: docs/copias.md
+name: Copia nocturna
+on:
+  schedule:
+    - cron: "43 2 * * *"   # 02:43 UTC (madrugada en España)
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: copia
+jobs:
+  copia:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DB: ${{ secrets.SUPABASE_DB_URL }}
+      CLAVE: ${{ secrets.COPIA_CLAVE }}
+    steps:
+      - name: Comprobar que están los secretos
+        run: |
+          if [ -z "$DB" ] || [ -z "$CLAVE" ]; then
+            echo "::error::Faltan los secretos SUPABASE_DB_URL y/o COPIA_CLAVE (Settings → Secrets and variables → Actions)"; exit 1; fi
+      - name: Revisar cómo está escrita la dirección (sin enseñar la contraseña)
+        run: |
+          python3 - <<'PY'
+          import os, re, urllib.parse as u
+          bruto = os.environ['DB']; d = bruto.strip()
+          avisos = []
+          esquema, _, resto = d.partition('://')
+          credenciales, _, servidor = resto.rpartition('@')   # la contraseña puede llevar @: el servidor va tras la última
+          usuario, _, clave = credenciales.partition(':')
+          host = servidor.split('/')[0]
+          if esquema not in ('postgresql', 'postgres'): avisos.append('no empieza por postgresql://')
+          if not usuario.startswith('postgres.'): avisos.append(f'el usuario es «{usuario}»: con el «Session pooler» tiene que ser postgres.<código del proyecto>')
+          if '[' in d or ']' in d: avisos.append('quedan corchetes [ ]: hay que cambiar [YOUR-PASSWORD] entero, corchetes incluidos, por la contraseña')
+          if 'YOUR-PASSWORD' in d: avisos.append('sigue poniendo YOUR-PASSWORD')
+          if re.search(r'[@#/?:%\s]', clave) and u.unquote(clave) == clave: avisos.append('la contraseña tiene símbolos (@ # / ? : % o espacios): mejor una solo con letras y números')
+          if d != bruto: avisos.append('hay espacios o saltos de línea al principio o al final (se quitan solos)')
+          if 'pooler.supabase.com' not in host: avisos.append(f'el servidor es «{host}»: tiene que ser el del «Session pooler» (…pooler.supabase.com)')
+          print(f'usuario: {usuario}')
+          print(f'servidor: {host}')
+          print(f'contraseña: {len(clave)} caracteres')
+          for a in avisos: print(f'::warning::{a}')
+          if not avisos: print('La dirección tiene buena forma. Si aun así falla, la contraseña no es la de la base de datos (o se cambió hace menos de un minuto).')
+          PY
+      - name: Instalar pg_dump 17 (el mismo que Supabase)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          # la clave del repositorio de PostgreSQL: varios intentos y dos direcciones (a veces una corta la conexión)
+          ok=0
+          for i in 1 2 3 4 5; do
+            for u in https://www.postgresql.org/media/keys/ACCC4CF8.asc https://apt.postgresql.org/pub/repos/apt/ACCC4CF8.asc; do
+              if sudo curl -fsS --retry 3 --retry-all-errors --connect-timeout 20 -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc "$u"; then ok=1; break 2; fi
+            done
+            sleep $((i * 10))
+          done
+          [ "$ok" = 1 ] || { echo "::error::No se pudo descargar la clave de PostgreSQL (fallo de internet en GitHub). Vuelve a lanzarla en un rato."; exit 1; }
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          for i in 1 2 3; do
+            sudo apt-get update -qq -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/pgdg.list -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0 \
+              && sudo apt-get install -y -qq postgresql-client-17 && break
+            sleep $((i * 15))
+          done
+          test -x /usr/lib/postgresql/17/bin/pg_dump || { echo "::error::No se pudo instalar pg_dump 17. Vuelve a lanzarla en un rato."; exit 1; }
+      - name: Hacer la copia, comprobarla y cifrarla
+        run: |
+          set -euo pipefail
+          BIN=/usr/lib/postgresql/17/bin
+          URL="$(echo "$DB" | tr -d '[:space:]')"
+          D="copia-$(date -u +%F)"; mkdir "$D"
+          # 1) datos.sql: todas las tablas de la app (esquema public), con sus reglas de seguridad
+          $BIN/pg_dump "$URL" --no-owner --no-privileges -n public -f "$D/datos.sql"
+          # el esquema public ya existe en cualquier base de datos: quitar su creación para poder restaurar sin errores
+          sed -i -e '/^CREATE SCHEMA public;$/d' -e '/^COMMENT ON SCHEMA public IS/d' "$D/datos.sql"
+          # 2) usuarios.sql: las cuentas de acceso (solo hace falta si se restaura en un proyecto NUEVO de Supabase)
+          $BIN/pg_dump "$URL" --no-owner --no-privileges --data-only -t auth.users -t auth.identities -f "$D/usuarios.sql"
+          tablas=$(grep -c '^CREATE TABLE' "$D/datos.sql" || true)
+          for t in utillajes ubicaciones movimientos perfiles; do
+            grep -q "^CREATE TABLE public.$t " "$D/datos.sql" || { echo "::error::La copia no trae la tabla $t"; exit 1; }
+            grep -q "^COPY public.$t " "$D/datos.sql" || { echo "::error::La copia no trae los datos de $t"; exit 1; }
+          done
+          grep -q '^COPY auth.users ' "$D/usuarios.sql" || { echo "::error::La copia no trae las cuentas de usuario"; exit 1; }
+          bytes=$(du -sb "$D" | cut -f1)
+          tar -czf "$D.tar.gz" "$D"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "$D.tar.gz" -out "$D.tar.gz.cifrado" -pass env:CLAVE
+          rm -rf "$D" "$D.tar.gz"
+          echo "Copia: $tablas tablas, $bytes bytes sin comprimir"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: copia-${{ github.run_id }}
+          path: "*.cifrado"
+          retention-days: 30
+      - name: Que GitHub no apague esta tarea por inactividad
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/copia-nocturna.yml/enable" || true
