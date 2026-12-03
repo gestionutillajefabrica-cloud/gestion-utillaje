@@ -54,7 +54,8 @@ label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:10px
 .brand svg{width:26px;height:26px}
 .who{margin-left:auto;font-size:13px;color:var(--mute)}
 nav[hidden]{display:none!important}nav{display:flex;gap:2px;overflow-x:auto;width:100%}
-nav a{padding:10px 12px;color:var(--mute);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+nav{scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}nav::-webkit-scrollbar{display:none}
+nav a{flex:none;padding:10px 12px;color:var(--mute);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
 nav a.on{color:var(--acc);border-color:var(--acc)}
 .banner{background:var(--acc2);color:var(--ink);font-size:13px;padding:7px max(3vw,14px);text-align:center}
 </style>
@@ -214,6 +215,7 @@ function vista(){
   const nr=sinLeer().length,nb=bajoMinimo().length,nc=cambiosHoy().length;
   document.querySelectorAll('nav a').forEach(a=>{const h=a.getAttribute('href');a.classList.toggle('on',h==='#'+v);
     const b=h==='#relevo'?nr:h==='#pedidos'?nb:h==='#cambios'?nc:0,base={'#relevo':'Relevo','#pedidos':'Pedidos','#cambios':'Cambios'}[h];if(base)a.innerHTML=base+(b?`<span class="badge">${b}</span>`:'')});
+  document.querySelector('nav a.on')?.scrollIntoView({block:'nearest',inline:'center'});
   const f={inicio,relevo,planta,cambios,utillaje,incidencias,almacen,pedidos,tablon,ajustes}[v]||inicio;f();
   if(faltaV2)$('#app').insertAdjacentHTML('afterbegin','<p class="card e-abierta">Faltan tablas nuevas: ejecuta en Supabase → SQL Editor los archivos <b>schema_v2.sql</b> y/o <b>schema_v3.sql</b> que aún no hayas ejecutado, y recarga.</p>');
 }
