@@ -1,0 +1,24 @@
+# Mantener activo el proyecto de Supabase (plan gratuito): Supabase pausa un proyecto tras 7 días sin actividad
+# (p. ej. en vacaciones) y la app deja de funcionar hasta reactivarlo a mano. Esto hace una consulta pequeña cada día.
+# La clave es la publicable (la misma que va en index.html), no es secreta.
+# GitHub apaga las tareas programadas tras 60 días sin cambios en el repositorio: el último paso vuelve a activarla.
+name: Mantener activo Supabase
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consulta a Gestion-utillaje
+        run: |
+          c=$(curl -s -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 20 "https://vaxwffyapagugnrusxfq.supabase.co/rest/v1/tipos?select=id&limit=1" -H "apikey: sb_publishable_GQ1D88pvkW8ymm-5hy5Clw_16YRQ2_8")
+          echo "Gestion-utillaje: $c"; case "$c" in 2*|401|403|404) ;; *) echo "::error::Gestion-utillaje no contesta ($c): puede estar pausado"; exit 1;; esac
+      - name: Que GitHub no apague esta tarea por inactividad
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/mantener-activo.yml/enable" || true

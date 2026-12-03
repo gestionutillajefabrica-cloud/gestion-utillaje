@@ -1,0 +1,7 @@
+{
+  "name": "pruebas-gestion-utillaje",
+  "private": true,
+  "description": "Pruebas automáticas de la app de utillaje (se ejecutan en GitHub Actions antes de publicar)",
+  "scripts": { "test": "playwright test" },
+  "devDependencies": { "@playwright/test": "1.64.0" }
+}
