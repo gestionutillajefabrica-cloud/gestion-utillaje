@@ -1,0 +1,7 @@
+{
+  "name": "pruebas-seguridad-bd",
+  "private": true,
+  "type": "module",
+  "description": "Pruebas de seguridad de la base de datos (se ejecutan en GitHub Actions sobre un PostgreSQL de prueba)",
+  "devDependencies": { "pg": "8.13.1" }
+}

@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <title>Gestión de Utillaje</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
@@ -171,7 +173,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--acc2)}
 /* Móvil */
 @media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){
-  .who{display:none}.brand{font-size:17px}.brand svg{width:26px;height:26px}
+  .who{display:none}.esc .lbl{display:none}.brand{font-size:17px}.brand svg{width:26px;height:26px}
   .wrap{padding-top:16px}.card{padding:14px}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi{padding:10px 12px 9px;display:flex;align-items:center;gap:10px}.kpi b{font-size:28px;min-width:1.2em}.kpi span{font-size:13.5px;line-height:1.25}
   .pgh .pt{flex:1 1 100%}
@@ -190,7 +192,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--acc2)}
 <header class="top">
   <div class="in">
     <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="5" width="11" height="22" rx="1.5" fill="#6f8296"/><rect x="18" y="5" width="11" height="22" rx="1.5" fill="#c7d2de"/><rect x="12" y="9" width="8" height="3" rx="1" fill="#f2b705"/><rect x="12" y="20" width="8" height="3" rx="1" fill="#f2b705"/></svg>Gestión de Utillaje</div>
-    <div class="who" id="who"></div><button class="esc" id="bscan" hidden title="Escanear el QR de un almacén"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><path d="M8 12h8"/></svg>Escanear QR</button>
+    <div class="who" id="who"></div><button class="esc" id="bscan" hidden title="Escanear el QR de un almacén"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><path d="M8 12h8"/></svg><span class="lbl">Escanear QR</span></button><button class="esc" id="bsalir" hidden title="Cerrar sesión">Salir</button>
     <nav id="nav">
       <a href="#inicio">Inicio</a><a href="#relevo">Relevo</a><a href="#planta">Planta</a><a href="#cambios">Cambios</a><a href="#utillaje">Utillaje</a><a href="#incidencias">Incidencias</a><a href="#almacen">Almacén</a><a href="#pedidos">Pedidos</a><a href="#tablon">Tablón</a><a href="#ajustes">Ajustes</a>
     </nav>
@@ -269,7 +271,7 @@ function semilla(){
   const ma=new Date();ma.setDate(ma.getDate()+1);ma.setHours(6,0,0,0);const hy=new Date();hy.setHours(hy.getHours()+2,0,0,0);
   const camb=[{id:uid(),fecha_prevista:hy.toISOString(),maquina_id:f21.id,sale_id:ut[0].id,entra_id:ut[1].id,destino_sale_id:ea.id,notas:'Preparar 2 juntas JT-20 y revisar racores.',estado:'previsto',creado_por:'Beatriz',creado:d(5)},
     {id:uid(),fecha_prevista:ma.toISOString(),maquina_id:m4.id,sale_id:null,entra_id:ut[5].id,destino_sale_id:null,notas:'',estado:'previsto',creado_por:'Juanma',creado:d(4)}];
-  return {cambios:camb,perfiles:[],tipos:t,ubicaciones:ub,utillajes:ut,movimientos:mv,incidencias:inc,mensajes:ms,relevos:rl,articulos:ar,movimientos_stock:ms2,pedidos:pd};
+  return {cambios:camb,perfiles:Object.entries(DEMO).map(([n,r])=>({id:'demo-'+n.toLowerCase(),nombre:n,rol:r})),tipos:t,ubicaciones:ub,utillajes:ut,movimientos:mv,incidencias:inc,mensajes:ms,relevos:rl,articulos:ar,movimientos_stock:ms2,pedidos:pd};
 }
 
 /* ---------- Capa de datos: el resto de la app no sabe si es prueba o Supabase ---------- */
@@ -328,7 +330,8 @@ function vista(){
 function inicio(){
   const c=k=>S.utillajes.filter(u=>u.estado===k).length,ab=S.incidencias.filter(i=>i.estado==='abierta');
   const mv=[...S.movimientos].sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,10);
-  $('#app').innerHTML=`
+  const pend=esAdmin()?S.perfiles.filter(p=>p.rol==='pendiente').length:0;
+  $('#app').innerHTML=`${pend?`<p class="card" style="border-left:4px solid var(--prep);margin:0 0 14px"><b>${pend} cuenta${pend>1?'s':''} esperando aprobación.</b> <a href="#ajustes">Revisar en Ajustes → Usuarios</a></p>`:''}
   <div class="kpis">
     <div class="kpi" data-go="montado"><b class="e-montado">${c('montado')}</b><span>Montados</span></div>
     ${c('preparado')?`<div class="kpi" data-go="preparado"><b class="e-preparado">${c('preparado')}</b><span>Preparados en máquina</span></div>`:''}
@@ -690,8 +693,8 @@ function formChecklist(tid){const t=byId('tipos',tid),l=Array.isArray(t.checklis
 }
 
 /* ================= v4: Técnicos, «Preparado», QR de almacenes, escáner y fotos ================= */
-const ROLES={admin:'Admin',gestor:'Gestor',tecnico:'Técnico'};
-const DEMO={Cristian:'admin',Beatriz:'gestor',Juanma:'gestor',Pedro:'tecnico'};
+const ROLES={admin:'Admin',gestor:'Gestor',tecnico:'Técnico',pendiente:'Pendiente (sin acceso)'};
+const DEMO={Cristian:'admin',Beatriz:'gestor',Juanma:'gestor',Pedro:'tecnico',Lucía:'pendiente'};
 const SOLO_G=['relevo','pedidos','ajustes'];
 const esGestor=()=>['admin','gestor'].includes(me?.rol);
 const LIBS={qr:['https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js','qrcode'],jsqr:['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js','jsQR']};
@@ -702,8 +705,16 @@ const urlLugar=id=>location.origin+location.pathname+'#lugar-'+id;
 const idDeQR=t=>{const m=String(t||'').match(/#lugar-([\w-]+)/);return m&&byId('ubicaciones',m[1])?m[1]:null};
 const desc=id=>{const r=[id];for(let i=0;i<r.length;i++)S.ubicaciones.filter(u=>u.padre_id===r[i]).forEach(u=>r.push(u.id));return r};
 const naveDe=id=>{let u=byId('ubicaciones',id),g=0;while(u?.padre_id&&g++<10)u=byId('ubicaciones',u.padre_id);return u};
-const fotoUrl=p=>!p?'':p.startsWith('data:')?p:(sb?sb.storage.from('fotos').getPublicUrl(p.split('?')[0]).data.publicUrl+(p.includes('?')?'?'+p.split('?')[1]:''):'');
-const mini=u=>u.foto?`<img class="mini" src="${e(fotoUrl(u.foto))}" alt="" loading="lazy">`:`<span class="mini vacia">${e((u.codigo||'?').slice(0,2))}</span>`;
+/* Fotos privadas: la app pide a Supabase un enlace temporal (1 hora) para cada foto y lo guarda un rato */
+const PIX='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',firmadas={},porFirmar=new Set();let tFirma;
+function fotoUrl(p){if(!p)return '';if(p.startsWith('data:'))return p;if(!sb)return PIX;const k=p.split('?')[0],f=firmadas[k];
+  if(f&&Date.now()-f.t<50*60e3)return f.url;porFirmar.add(k);clearTimeout(tFirma);tFirma=setTimeout(firmar,20);return PIX}
+async function firmar(){const ps=[...porFirmar];porFirmar.clear();if(!ps.length)return;
+  const {data,error}=await sb.storage.from('fotos').createSignedUrls(ps,3600);if(error)return;
+  (data||[]).forEach(d=>{if(d.signedUrl)firmadas[d.path]={url:d.signedUrl,t:Date.now()}});
+  document.querySelectorAll('img[data-fp]').forEach(im=>{const f=firmadas[im.dataset.fp.split('?')[0]];if(f&&im.src!==f.url)im.src=f.url})}
+const imgFoto=(p,attrs)=>`<img ${attrs} src="${e(fotoUrl(p))}" data-fp="${e(p)}">`;
+const mini=u=>u.foto?imgFoto(u.foto,'class="mini" alt=""'):`<span class="mini vacia">${e((u.codigo||'?').slice(0,2))}</span>`;
 
 /* ---- Escáner de QR dentro de la app (cámara) ---- */
 let camStream=null;
@@ -832,9 +843,9 @@ function engancharFotos(pre){const inp=document.querySelector(`[data-fp="${pre}"
   inp.onchange=()=>{for(const f of inp.files){f._u=URL.createObjectURL(f);sel[pre].push(f)}inp.value='';pinta()}}
 const fotosDe=pre=>sel[pre]||[];
 // Galería para ver fotos guardadas; al tocar una se ve en grande.
-const galeria=(fotos,titulo)=>fotos?.length?`<div class="sec">${titulo?`<b class="sm">${titulo}</b>`:''}<div class="gal">${fotos.map(f=>`<img src="${e(fotoUrl(f.p))}" alt="Foto ${e(f.t||'')}" data-lb="${e(fotoUrl(f.p))}" loading="lazy" title="${e((f.u||'')+' · '+fd(f.f))}">`).join('')}</div></div>`:'';
+const galeria=(fotos,titulo)=>fotos?.length?`<div class="sec">${titulo?`<b class="sm">${titulo}</b>`:''}<div class="gal">${fotos.map(f=>imgFoto(f.p,`alt="Foto ${e(f.t||'')}" data-lb="1" title="${e((f.u||'')+' · '+fd(f.f))}"`)).join('')}</div></div>`:'';
 document.addEventListener('click',ev=>{const im=ev.target.closest('[data-lb]');if(!im)return;let lb=$('#lb');if(!lb){lb=document.createElement('div');lb.id='lb';lb.onclick=()=>lb.hidden=true;document.body.appendChild(lb)}
-  lb.innerHTML=`<img src="${e(im.dataset.lb)}" alt=""><span>Toca para cerrar</span>`;lb.hidden=false});
+  lb.innerHTML=`<img src="${e(im.currentSrc||im.src)}" alt=""><span>Toca para cerrar</span>`;lb.hidden=false});
 const conFotos=(o,f)=>f.length?{...o,fotos:f}:o;
 
 /* ---------- Ajustes: aquí se "configura" la app sin programar ---------- */
@@ -866,7 +877,11 @@ function ajustes(){
       <div class="row" style="margin-top:10px"><button class="btn p" id="con">Conectar</button><button class="btn d" id="rst">Reiniciar datos de prueba</button></div>`
       :`<p class="sm">Conectado a Supabase como <b>${e(me.nombre)}</b> (${e(me.rol)}).</p><div class="row"><button class="btn" id="out">Cerrar sesión</button>${CONFIG.url?'':'<button class="btn d" id="desc">Desconectar y volver a prueba</button>'}</div>`}
     </section>
-    ${modo!=='prueba'?`<section class="card"><h2 class="h2">Usuarios</h2><ul class="feed">${S.perfiles.map(p=>`<li class="row"><span style="margin-right:auto">${e(p.nombre)}</span>${adm&&p.id!==me.id?`<select data-rol="${e(p.id)}" style="width:auto">${Object.entries(ROLES).map(([k,t])=>`<option value="${k}" ${p.rol===k?'selected':''}>${t}</option>`).join('')}</select>`:`<span class="sm mute">${e(ROLES[p.rol]||p.rol)}</span>`}</li>`).join('')}</ul><p class="sm mute">Cada persona se registra con su email desde la pantalla de entrada y entra como <b>Técnico</b>. Aquí la subes a Gestor o Admin si hace falta.</p></section>`:''}
+    <section class="card"><h2 class="h2">Usuarios</h2>${(()=>{const pend=S.perfiles.filter(p=>p.rol==='pendiente'),act=S.perfiles.filter(p=>p.rol!=='pendiente').sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+      return `${pend.length&&adm?`<div class="msg" style="border-left:4px solid var(--prep)"><b>Esperando aprobación</b>${pend.map(p=>`<div class="row" style="margin-top:8px"><span style="margin-right:auto">${e(p.nombre)}</span><button class="btn s p" data-apr="${e(p.id)}" data-r="tecnico">Aprobar como técnico</button><button class="btn s" data-apr="${e(p.id)}" data-r="gestor">Como gestor</button></div>`).join('')}<p class="sm mute" style="margin:8px 0 0">Aprueba solo a quien conozcas. Si no sabes quién es, déjala sin aprobar: no puede ver nada.</p></div>`:''}
+      <ul class="feed">${act.map(p=>`<li class="row"><span style="margin-right:auto">${e(p.nombre)}</span>${adm&&p.id!==me.id?`<select data-rol="${e(p.id)}" style="width:auto">${Object.entries(ROLES).map(([k,t])=>`<option value="${k}" ${p.rol===k?'selected':''}>${k==='pendiente'?'Quitar acceso':t}</option>`).join('')}</select>`:`<span class="sm mute">${e(ROLES[p.rol]||p.rol)}</span>`}</li>`).join('')}</ul>
+      <p class="sm mute">Cada persona se registra con su email desde la pantalla de entrada y queda <b>pendiente</b> hasta que la apruebas. Cuando alguien deje la empresa, elige «Quitar acceso».</p>`})()}</section>
+    ${adm?`<section class="card"><h2 class="h2">Registro de auditoría</h2><p class="sm mute" style="margin-top:0">Quién cambió o borró datos importantes y cuándo. Solo lo ve el administrador y no se puede modificar.</p><button class="btn" id="aud">Ver registro</button></section>`:''}
     <section class="card"><h2 class="h2">Etiquetas QR</h2><p class="sm mute" style="margin-top:0">Para pegar en los almacenes: al escanearlas se ve lo que hay y se puede llevar a una máquina.</p><button class="btn p" id="etq">Imprimir etiquetas QR</button></section>
   </div>`;
   const A=$('#app');
@@ -887,7 +902,9 @@ function ajustes(){
   A.querySelectorAll('[data-campo]').forEach(b=>b.onclick=()=>formCampo(b.dataset.campo));
   A.querySelector('#etq')?.addEventListener('click',formEtiquetas);
   A.querySelectorAll('[data-chkt]').forEach(b=>b.onclick=()=>formChecklist(b.dataset.chkt));
-  A.querySelectorAll('[data-rol]').forEach(s=>s.onchange=()=>intenta(async()=>{await db.upd('perfiles',s.dataset.rol,{rol:s.value});toast('Rol cambiado')}));
+  A.querySelectorAll('[data-rol]').forEach(s=>s.onchange=()=>intenta(async()=>{await db.upd('perfiles',s.dataset.rol,{rol:s.value});toast(s.value==='pendiente'?'Acceso quitado':'Rol cambiado');ajustes()}));
+  A.querySelectorAll('[data-apr]').forEach(b=>b.onclick=()=>intenta(async()=>{await db.upd('perfiles',b.dataset.apr,{rol:b.dataset.r});ajustes();toast('Aprobado como '+ROLES[b.dataset.r].toLowerCase())}));
+  A.querySelector('#aud')?.addEventListener('click',verAuditoria);
   A.querySelector('#con')?.addEventListener('click',()=>{const u=$('#cu').value.trim(),k=$('#ck').value.trim();if(!u||!k)return toast('Pon URL y clave');ls.set('utillaje-conexion',{url:u,key:k});location.reload()});
   A.querySelector('#rst')?.addEventListener('click',()=>{ls.set('utillaje-demo',null);location.reload()});
   A.querySelector('#out')?.addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
@@ -905,7 +922,7 @@ function ficha(id){
   const inc=S.incidencias.filter(i=>i.utillaje_id===id).sort((a,b)=>b.fecha.localeCompare(a.fecha));
   const ms=S.mensajes.filter(m=>m.utillaje_id===id).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   abrir(cab(e(u.codigo)+' · '+e(u.nombre),e(t?.nombre))+`
-  <div class="card">${u.foto?`<img class="foto" src="${e(fotoUrl(u.foto))}" alt="Foto de ${e(u.codigo)}">`:''}<div class="row" style="margin-bottom:10px">${chip(u.estado)}<b>${e(ruta(u.ubicacion_id))}</b></div>
+  <div class="card">${u.foto?imgFoto(u.foto,`class="foto" alt="Foto de ${e(u.codigo)}"`):''}<div class="row" style="margin-bottom:10px">${chip(u.estado)}<b>${e(ruta(u.ubicacion_id))}</b></div>
     <dl class="kv">${(t?.campos||[]).map(c=>`<dt>${e(c.etiqueta)}</dt><dd>${e(u.datos?.[c.clave]??'—')}</dd>`).join('')}${u.notas?`<dt>Notas</dt><dd>${e(u.notas)}</dd>`:''}</dl>
     <div class="row" style="margin-top:12px"><button class="btn p" id="mov">Cambiar sitio / estado</button>${u.estado==='preparado'?'<button class="btn p" id="mont">Montar</button>':''}<button class="btn" id="inc">+ Incidencia</button><label class="btn" style="margin:0;display:inline-flex;align-items:center;color:var(--ink);font-size:15px">${u.foto?'Cambiar foto':'Añadir foto'}<input type="file" accept="image/*" capture="environment" id="ffoto" hidden></label>${esGestor()?'<button class="btn" id="edi">Editar</button>':''}${esAdmin()?'<button class="btn d" id="bor" style="margin-left:auto">Borrar</button>':''}</div></div>
   ${inc.some(i=>i.estado==='abierta')?`<p class="card e-abierta" style="margin-top:12px">Tiene incidencias abiertas: revísalas antes de montar.</p>`:''}
@@ -931,7 +948,7 @@ function formUtillaje(id){
     <div id="cps"></div>
     ${u?'':`<label for="es">Dónde está ahora</label><div class="row"><select id="es" style="flex:1 1 140px">${Object.entries(ESTADOS).filter(([k])=>k!=='baja').map(([k,v])=>`<option value="${k}" ${k==='almacenado'?'selected':''}>${v}</option>`).join('')}</select><select id="ub" style="flex:2 1 200px">${opcUb()}</select></div>`}
     <label>Foto (para reconocerlo en el almacén)</label>
-    <div class="row" style="flex-wrap:nowrap"><img id="fprev" class="mini" ${u?.foto?`src="${e(fotoUrl(u.foto))}"`:'hidden'} alt=""><label class="btn" style="margin:0;display:inline-flex;align-items:center;color:var(--ink);font-size:15px"><span id="ftxt">${u?.foto?'Cambiar foto':'Hacer foto'}</span><input type="file" accept="image/*" capture="environment" id="ffu" hidden></label></div>
+    <div class="row" style="flex-wrap:nowrap">${u?.foto?imgFoto(u.foto,'id="fprev" class="mini" alt=""'):'<img id="fprev" class="mini" hidden alt="">'}<label class="btn" style="margin:0;display:inline-flex;align-items:center;color:var(--ink);font-size:15px"><span id="ftxt">${u?.foto?'Cambiar foto':'Hacer foto'}</span><input type="file" accept="image/*" capture="environment" id="ffu" hidden></label></div>
     <label for="nt">Notas</label><textarea id="nt">${e(u?.notas)}</textarea>
     <div class="row" style="margin-top:14px"><button class="btn p">Guardar</button></div></form>`);
   $('#ffu').onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#fprev').src=r.result;$('#fprev').hidden=false;$('#ftxt').textContent='Cambiar foto'};r.readAsDataURL(f)};
@@ -1013,6 +1030,14 @@ function formUbic(id){const u=byId('ubicaciones',id),no=desc(id);
     intenta(async()=>{await db.del('ubicaciones',id);$('#ov').hidden=true;location.hash='ajustes';vista();toast('Ubicación quitada')})};
   $('#f').onsubmit=ev=>{ev.preventDefault();intenta(async()=>{const cat=$('#ucat2').value.trim(),o={nombre:$('#un2').value.trim(),clase:$('#uc2').value,padre_id:$('#up2').value||null};if(cat||u.categoria)o.categoria=cat||null;await db.upd('ubicaciones',id,o);$('#ov').hidden=true;location.hash='ajustes';vista();toast('Ubicación guardada')})};
 }
+async function verAuditoria(){abrir(cab('Registro de auditoría','Últimos 100 cambios y borrados')+'<div class="card" id="audl"><p class="mute">Cargando…</p></div>');
+  if(modo==='prueba'){$('#audl').innerHTML='<p class="mute">En modo prueba no hay registro de auditoría: se guarda en la base de datos real.</p>';return}
+  const {data,error}=await sb.from('auditoria').select('*').order('fecha',{ascending:false}).limit(100);
+  if(error){$('#audl').innerHTML=`<p class="e-abierta">${e(/auditoria/i.test(error.message)?'Falta ejecutar schema_v7.sql en Supabase.':traduce(error.message))}</p>`;return}
+  const NOM={utillajes:'Utillaje',ubicaciones:'Ubicación',tipos:'Tipo',perfiles:'Usuario',incidencias:'Incidencia',articulos:'Artículo',pedidos:'Pedido',cambios:'Cambio',relevos:'Relevo'};
+  const desc_=r=>{const a=r.antes||{},d=r.despues||{},n=a.codigo||a.nombre||a.titulo||a.descripcion||d.nombre||'';if(r.accion==='DELETE')return 'Borró '+n;
+    const c=Object.keys(d).filter(k=>JSON.stringify(a[k])!==JSON.stringify(d[k])&&!['leidos'].includes(k));return `Cambió ${n}: ${c.map(k=>k+(typeof d[k]!=='object'?` (${a[k]??'—'} → ${d[k]??'—'})`:'')).join(', ')||'—'}`};
+  $('#audl').innerHTML=(data||[]).map(r=>`<div class="msg"><b>${e(NOM[r.tabla]||r.tabla)}</b> · ${e(desc_(r))}<div class="m">${e(r.usuario||'Sistema')} · ${e(fd(r.fecha))}</div></div>`).join('')||'<p class="mute">Todavía no hay cambios registrados.</p>'}
 function formMontaEn(tid){const t=byId('tipos',tid),act=Array.isArray(t.monta_en)?t.monta_en:[],cs=[...new Set([...categorias('maquina'),...act])];
   abrir(cab('¿Dónde se monta?',e(t.nombre))+`<form id="f" class="card"><p class="sm mute" style="margin-top:0">Al llevar un utillaje de este tipo a máquina o planificar un cambio, solo saldrán las máquinas de estas categorías. Si no marcas ninguna, salen todas.</p>
     ${cs.map(c=>`<label class="row" style="color:var(--ink);font-size:15px;font-weight:500;margin:8px 0"><input type="checkbox" value="${e(c)}" ${act.includes(c)?'checked':''} style="width:20px;height:20px;min-height:0"> ${e(c)}</label>`).join('')||'<p class="mute sm">Aún no hay categorías de máquina. Ponlas en Ajustes → Ubicaciones (Editar → Categoría).</p>'}
@@ -1056,14 +1081,14 @@ const traduce=m=>{m=String(m||'');
   if(/relation .* does not exist|Could not find the table/i.test(m))return 'Faltan las tablas: ejecuta schema.sql en Supabase → SQL Editor. ('+m+')';
   return m};
 function login(err){
-  $('#nav').hidden=true;$('#bscan').hidden=true;
+  $('#nav').hidden=true;$('#bscan').hidden=true;$('#bsalir').hidden=true;
   $('#app').innerHTML=`<form id="fl" class="card" style="max-width:420px;margin:40px auto"><h1>Entrar</h1><p class="mute sm">Acceso para gestores.</p>
     <label for="le">Email</label><input id="le" type="email" required autocomplete="username"><label for="lp">Contraseña</label><input id="lp" type="password" required minlength="6" autocomplete="current-password">
-    <div id="nn" hidden><label for="ln">Tu nombre (como te verán los demás)</label><input id="ln"></div>
+    <div id="nn" hidden><label for="ln">Tu nombre (como te verán los demás)</label><input id="ln" autocomplete="name"><p class="sm mute">La contraseña tiene que tener al menos 10 caracteres. Tu cuenta quedará pendiente hasta que el administrador la apruebe.</p></div>
     ${err?`<p class="e-abierta sm">${e(err)}</p>`:''}
     <div class="row" style="margin-top:14px"><button class="btn p" id="be">Entrar</button><button type="button" class="btn" id="br">Soy nuevo: registrarme</button></div></form>`;
   let reg=false;
-  $('#br').onclick=()=>{reg=!reg;$('#nn').hidden=!reg;$('#ln').required=reg;$('#be').textContent=reg?'Crear cuenta':'Entrar';$('#br').textContent=reg?'Ya tengo cuenta':'Soy nuevo: registrarme'};
+  $('#br').onclick=()=>{reg=!reg;$('#nn').hidden=!reg;$('#ln').required=reg;$('#lp').minLength=reg?10:6;$('#lp').autocomplete=reg?'new-password':'current-password';$('#be').textContent=reg?'Crear cuenta':'Entrar';$('#br').textContent=reg?'Ya tengo cuenta':'Soy nuevo: registrarme'};
   $('#fl').onsubmit=async ev=>{ev.preventDefault();const em=$('#le').value.trim().toLowerCase(),pw=$('#lp').value;
     const r=reg?await sb.auth.signUp({email:em,password:pw}):await sb.auth.signInWithPassword({email:em,password:pw});
     if(r.error)return login(traduce(r.error.message));
@@ -1076,6 +1101,12 @@ async function perfil(){
   if(!p){const nombre=ls.get('utillaje-nombre')||user.email.split('@')[0];const r=await sb.from('perfiles').insert({id:user.id,nombre}).select().single();if(r.error)throw r.error;p=r.data}
   return p;
 }
+function pendiente(){$('#nav').hidden=true;$('#bscan').hidden=true;$('#who').textContent=me.nombre;
+  $('#app').innerHTML=`<div class="card" style="max-width:520px;margin:40px auto"><h1>Cuenta pendiente de aprobar</h1>
+    <p>Hola, ${e(me.nombre)}. Tu cuenta está creada, pero el administrador todavía tiene que darte acceso. Hasta entonces no puedes ver ni cambiar datos.</p>
+    <p class="mute sm">Avisa al administrador para que te apruebe en Ajustes → Usuarios. Cuando lo haga, vuelve a abrir la app.</p>
+    <div class="row" style="margin-top:14px"><button class="btn p" id="rec">Volver a comprobar</button></div></div>`;
+  $('#rec').onclick=()=>location.reload()}
 let rt;
 async function arrancar(){
   try{
@@ -1083,14 +1114,20 @@ async function arrancar(){
     if(cx?.url&&window.supabase){
       modo='supabase';sb=sb||window.supabase.createClient(cx.url,cx.key);
       const {data:{session}}=await sb.auth.getSession();if(!session)return login();
+      const ult=ls.get('utillaje-ultimo');if(ult&&Date.now()-ult>12*3600e3){await sb.auth.signOut();ls.set('utillaje-ultimo',null);return login('Se cerró la sesión por llevar más de 12 horas sin usarla. Vuelve a entrar.')}
       me=await perfil();$('#banner').hidden=true;
+      $('#bsalir').hidden=false;$('#bsalir').onclick=async()=>{await sb.auth.signOut();ls.set('utillaje-ultimo',null);location.reload()};
+      let tAct=0;const act=()=>{if(Date.now()-tAct>60e3){tAct=Date.now();ls.set('utillaje-ultimo',tAct)}};act();['click','keydown','touchstart'].forEach(ev=>addEventListener(ev,act,{passive:true}));
+      if(me.rol==='pendiente')return pendiente();
       if(!rt)rt=sb.channel('cambios').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(arrancar.t);arrancar.t=setTimeout(async()=>{await db.cargar();if($('#ov').hidden)vista()},600)}).subscribe();
     }else{
-      modo='prueba';{const n=DEMO[ls.get('utillaje-yo')]?ls.get('utillaje-yo'):'Cristian';me={nombre:n,rol:DEMO[n]}}
+      modo='prueba';{const n=DEMO[ls.get('utillaje-yo')]?ls.get('utillaje-yo'):'Cristian';me={id:'demo-'+n.toLowerCase(),nombre:n,rol:DEMO[n]}}
       const b=$('#banner');b.hidden=false;b.innerHTML=`Modo prueba con datos de ejemplo (solo en este navegador). Apuntas como <select id="yo" style="width:auto;padding:2px 6px;font-size:13px">${Object.keys(DEMO).map(n=>`<option value="${n}" ${n===me.nombre?'selected':''}>${n} (${ROLES[DEMO[n]].toLowerCase()})</option>`).join('')}</select>`;
-      $('#yo').onchange=ev=>{me={nombre:ev.target.value,rol:DEMO[ev.target.value]};ls.set('utillaje-yo',me.nombre);$('#who').textContent=me.nombre+' · '+ROLES[me.rol].toLowerCase();vista()};
+      $('#yo').onchange=ev=>{ls.set('utillaje-yo',ev.target.value);location.reload()};
     }
-    await db.cargar();$('#nav').hidden=false;$('#who').textContent=me.nombre+' · '+(ROLES[me.rol]||me.rol).toLowerCase();$('#bscan').onclick=()=>escanear(id=>{$('#ov').hidden=true;location.hash='lugar-'+id});vista();
+    await db.cargar();
+    if(modo==='prueba'){const p=S.perfiles.find(x=>x.nombre===me.nombre);if(p)me.rol=p.rol;if(me.rol==='pendiente')return pendiente()}
+    $('#nav').hidden=false;$('#who').textContent=me.nombre+' · '+(ROLES[me.rol]||me.rol).toLowerCase();$('#bscan').onclick=()=>escanear(id=>{$('#ov').hidden=true;location.hash='lugar-'+id});vista();
   }catch(err){$('#app').innerHTML=`<div class="card"><h2>No se pudo entrar</h2><p class="mute">${e(traduce(err.message||err))}</p><button class="btn" id="vp">Volver a la pantalla de entrada</button></div>`;$('#vp').onclick=async()=>{try{await sb?.auth.signOut()}catch{}ls.set('utillaje-conexion',null);location.reload()}}
 }
 arrancar();

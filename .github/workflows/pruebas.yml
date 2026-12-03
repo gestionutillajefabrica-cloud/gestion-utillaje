@@ -1,7 +1,7 @@
 # Pruebas automáticas y publicación (como en COLADA y gestión fábrica):
 # - En la rama «dev»: si todas las pruebas pasan, se pasa a «main» y se pide a GitHub Pages que actualice la web.
 # - En «main»: se prueba también, para avisar si algo que se subió directamente está roto.
-# Las pruebas usan la app en MODO PRUEBA (datos de ejemplo): nunca tocan los datos reales de Supabase.
+# Las pruebas usan la app en MODO PRUEBA (datos de ejemplo) y un PostgreSQL de prueba: nunca tocan los datos reales.
 name: Pruebas
 on:
   push:
@@ -37,8 +37,36 @@ jobs:
           name: resultados-pruebas
           path: tests/test-results
           retention-days: 7
+  base-de-datos:
+    # Pruebas de seguridad: ejecuta todos los schema*.sql en un PostgreSQL 17 de prueba
+    # y comprueba que cada rol (pendiente, técnico, gestor, admin, sin sesión) solo puede hacer lo suyo.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: prueba
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    defaults:
+      run:
+        working-directory: tests-bd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: node seguridad-bd.mjs
+        env:
+          PGHOST: localhost
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: prueba
   publicar:
-    needs: pruebas
+    needs: [pruebas, base-de-datos]
     if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     steps:

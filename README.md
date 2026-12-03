@@ -15,6 +15,9 @@ App para que los gestores de la fábrica tengan controlado todo el utillaje (mol
 | `schema_v4.sql` | Ampliación: rol Técnico, estado «Preparado», fotos de utillaje (Storage). Se ejecuta una vez, después de `schema_v3.sql`. |
 | `schema_v5.sql` | Ampliación: fotos en incidencias y relevos. Se ejecuta una vez, después de `schema_v4.sql`. |
 | `schema_v6.sql` | Ampliación: categorías de ubicaciones (Inyectora, Centro de mecanizado…) y dónde se monta cada tipo de utillaje. Se ejecuta una vez, después de `schema_v5.sql`. |
+| `schema_v7.sql` | **Seguridad**: cuentas pendientes de aprobar, fotos privadas, nombre sellado por la base de datos, límites del técnico y registro de auditoría. Se ejecuta una vez, después de `schema_v6.sql`. |
+| `SEGURIDAD.md` | Cómo se protege la información y qué configurar en Supabase. |
+| `tests-bd/` | Pruebas de seguridad de la base de datos (GitHub las pasa antes de publicar). |
 | `tests/` | Pruebas automáticas: GitHub las pasa antes de publicar cada cambio. |
 | `README.md` | Este documento. |
 
@@ -43,7 +46,8 @@ App para que los gestores de la fábrica tengan controlado todo el utillaje (mol
 
 - **Admin:** configura tipos, campos, ubicaciones y roles; puede borrar utillaje.
 - **Gestor:** da de alta y mueve utillaje, planifica cambios, relevos, almacén y pedidos.
-- **Técnico** (por defecto al registrarse): traslada, monta y desmonta, checklist, incidencias y sacar material. No ve Ajustes, Pedidos ni Relevo.
+- **Pendiente** (al registrarse): no ve nada hasta que el admin la aprueba.
+- **Técnico**: traslada, monta y desmonta, checklist, incidencias y sacar material. No ve Ajustes, Pedidos ni Relevo.
 
 Para hacer admin a alguien la primera vez (Supabase → SQL Editor):
 
