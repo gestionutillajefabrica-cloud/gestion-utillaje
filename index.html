@@ -827,7 +827,7 @@ const conFotos=(o,f)=>f.length?{...o,fotos:f}:o;
 /* ---------- Ajustes: aquí se "configura" la app sin programar ---------- */
 function ajustes(){
   const adm=esAdmin();
-  const arbol=(padre,n)=>S.ubicaciones.filter(u=>(u.padre_id||null)===padre).sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(u=>`<li style="padding-left:${n*16}px" class="row"><span style="margin-right:auto">${n?'└ ':''}${e(u.nombre)} <span class="sm mute">${e(CLASES[u.clase].split(' (')[0])}</span></span>${adm?`<button class="btn s d" data-bu="${e(u.id)}">Quitar</button>`:''}</li>`+arbol(u.id,n+1)).join('');
+  const arbol=(padre,n)=>S.ubicaciones.filter(u=>(u.padre_id||null)===padre).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true})).map(u=>`<li style="padding-left:${n*18}px;flex-wrap:nowrap" class="row">${adm?`<input type="checkbox" data-mu="${e(u.id)}" aria-label="Marcar ${e(u.nombre)}" style="width:20px;height:20px;min-height:0;flex:none">`:''}<span style="margin-right:auto;flex:1">${n?'└ ':''}${e(u.nombre)} <span class="sm mute">${e(CLASES[u.clase].split(' (')[0])}</span></span>${adm?`<button class="btn s" data-eu="${e(u.id)}">Editar</button>`:''}</li>`+arbol(u.id,n+1)).join('');
   $('#app').innerHTML=`<h1 style="margin-bottom:4px">Ajustes</h1>
   <p class="mute" style="margin-top:0">Aquí se adapta la app a cada departamento: tipos de utillaje, sus campos y los sitios. Sin tocar código.${adm?'':' Solo el administrador puede cambiarlos.'}</p>
   <div class="two">
@@ -837,6 +837,7 @@ function ajustes(){
       ${adm?`<form id="ft" class="row" style="margin-top:12px"><input id="nt" placeholder="Nuevo tipo (ej. Matrices)" required style="flex:1 1 200px"><button class="btn p">Añadir tipo</button></form>`:''}
     </section>
     <section class="card"><h2 class="h2">Ubicaciones</h2>
+      ${adm?`<div class="row msg" id="mvbar" style="margin:0 0 8px"><span class="sm" id="mvn" style="margin-right:auto">Marca varias para moverlas de golpe</span><select id="mvd" style="flex:1 1 170px"><option value="">Mover las marcadas a…</option><option value="__raiz">(Fuera de todo, nivel principal)</option>${opcUb()}</select><button type="button" class="btn s p" id="mvok">Mover</button></div>`:''}
       <ul class="feed">${arbol(null,0)}</ul>
       ${adm?`<form id="fu" style="margin-top:10px"><label for="un">Nueva ubicación</label><input id="un" placeholder="Ej. F25, Estantería C, Célula 2" required>
       <div class="row" style="margin-top:8px"><select id="uc" style="flex:1 1 180px">${Object.entries(CLASES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
@@ -857,6 +858,12 @@ function ajustes(){
   A.querySelector('#ft')?.addEventListener('submit',ev=>{ev.preventDefault();intenta(async()=>{await db.ins('tipos',{nombre:$('#nt').value.trim(),campos:[]});ajustes()})});
   A.querySelector('#fu')?.addEventListener('submit',ev=>{ev.preventDefault();intenta(async()=>{await db.ins('ubicaciones',{nombre:$('#un').value.trim(),clase:$('#uc').value,padre_id:$('#up').value||null});ajustes()})});
   A.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{if(S.utillajes.some(u=>u.tipo_id===b.dataset.bt))return toast('Hay utillaje de este tipo: cámbialo antes');intenta(async()=>{await db.del('tipos',b.dataset.bt);ajustes()})});
+  A.querySelectorAll('[data-eu]').forEach(b=>b.onclick=()=>formUbic(b.dataset.eu));
+  const marcadas=()=>[...A.querySelectorAll('[data-mu]:checked')].map(c=>c.dataset.mu);
+  A.querySelectorAll('[data-mu]').forEach(c=>c.onchange=()=>{const n=marcadas().length;$('#mvn').textContent=n?`${n} marcada${n>1?'s':''}`:'Marca varias para moverlas de golpe'});
+  A.querySelector('#mvok')?.addEventListener('click',()=>{const ids=marcadas(),d=$('#mvd').value;if(!ids.length)return toast('Marca primero las ubicaciones que quieres mover');if(!d)return toast('Elige a dónde moverlas');
+    const dest=d==='__raiz'?null:d;if(dest&&ids.some(id=>desc(id).includes(dest)))return toast('No puedes meter una ubicación dentro de sí misma');
+    intenta(async()=>{for(const id of ids)await db.upd('ubicaciones',id,{padre_id:dest});ajustes();toast(`${ids.length} movida${ids.length>1?'s':''} a ${dest?ruta(dest):'nivel principal'}`)})});
   A.querySelectorAll('[data-bu]').forEach(b=>b.onclick=()=>{const id=b.dataset.bu;if(S.utillajes.some(u=>u.ubicacion_id===id)||S.ubicaciones.some(u=>u.padre_id===id))return toast('Tiene utillaje o sitios dentro: vacíala antes');intenta(async()=>{await db.del('ubicaciones',id);ajustes()})});
   A.querySelectorAll('[data-qc]').forEach(a=>a.onclick=ev=>{ev.preventDefault();const t=byId('tipos',a.dataset.qc);const c=[...t.campos];c.splice(+a.dataset.qi,1);intenta(async()=>{await db.upd('tipos',t.id,{campos:c});ajustes()})});
   A.querySelectorAll('[data-campo]').forEach(b=>b.onclick=()=>formCampo(b.dataset.campo));
@@ -974,6 +981,18 @@ function verInc(id){
     verInc(id);toast(mat.length?'Resuelta y material descontado':'Resuelta');avisoMinimo(mat.map(r=>r.a))})});
   $('#reab')?.addEventListener('click',()=>intenta(async()=>{await db.upd('incidencias',id,{estado:'abierta'});verInc(id)}));
   $('#fc').onsubmit=ev=>{ev.preventDefault();intenta(async()=>{await db.ins('mensajes',{usuario:me.nombre,texto:$('#tc').value.trim(),incidencia_id:id,utillaje_id:i.utillaje_id});verInc(id)})};
+}
+function formUbic(id){const u=byId('ubicaciones',id),no=desc(id);
+  abrir(cab('Editar ubicación',e(ruta(id)))+`<form id="f" class="card">
+    <label for="un2">Nombre</label><input id="un2" required value="${e(u.nombre)}">
+    <label for="uc2">Tipo</label><select id="uc2">${Object.entries(CLASES).map(([k,v])=>`<option value="${k}" ${k===u.clase?'selected':''}>${v}</option>`).join('')}</select>
+    <label for="up2">Dentro de</label><select id="up2"><option value="">(Ninguna: nivel principal)</option>${S.ubicaciones.filter(x=>!no.includes(x.id)).map(x=>({id:x.id,t:ruta(x.id)})).sort((a,b)=>a.t.localeCompare(b.t,'es',{numeric:true})).map(x=>`<option value="${e(x.id)}" ${x.id===u.padre_id?'selected':''}>${e(x.t)}</option>`).join('')}</select>
+    <p class="sm mute">Lo que haya dentro (estanterías, máquinas, utillaje) se mueve con ella.</p>
+    <div class="row" style="margin-top:10px"><button class="btn p">Guardar</button><button type="button" class="btn d" id="qub" style="margin-left:auto">Quitar ubicación</button></div></form>`);
+  $('#qub').onclick=()=>{if(S.utillajes.some(x=>x.ubicacion_id===id)||S.ubicaciones.some(x=>x.padre_id===id)||S.articulos.some(a=>a.ubicacion_id===id))return toast('Tiene utillaje, material o sitios dentro: vacíala antes');
+    const b=$('#qub');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Pulsa otra vez para quitar';return}
+    intenta(async()=>{await db.del('ubicaciones',id);$('#ov').hidden=true;location.hash='ajustes';vista();toast('Ubicación quitada')})};
+  $('#f').onsubmit=ev=>{ev.preventDefault();intenta(async()=>{await db.upd('ubicaciones',id,{nombre:$('#un2').value.trim(),clase:$('#uc2').value,padre_id:$('#up2').value||null});$('#ov').hidden=true;location.hash='ajustes';vista();toast('Ubicación guardada')})};
 }
 function formCampo(tid){
   const t=byId('tipos',tid);

@@ -116,3 +116,34 @@ test('ajustes: añadir ubicación y punto de checklist', async ({ page }) => {
   await expect(page.locator('#toast')).toContainText('Checklist guardada');
   expect(errores).toEqual([]);
 });
+
+test('ajustes: editar una ubicación y moverla dentro de una nave', async ({ page }) => {
+  const errores = await abrir(page, 'ajustes');
+  const li = page.locator('.feed li', { hasText: 'Armario herramientas' });
+  await li.locator('[data-eu]').click();
+  await page.fill('#un2', 'Armario herramientas N1');
+  await page.selectOption('#up2', { label: 'Nave 1' });
+  await page.click('#f button.p');
+  await expect(page.locator('#toast')).toContainText('Ubicación guardada');
+  await page.goto(page.url().replace(/#.*/, '#planta'));
+  await expect(page.locator('section', { hasText: 'Nave 1' }).first()).toContainText('Armario herramientas N1');
+  expect(errores).toEqual([]);
+});
+
+test('ajustes: mover varias ubicaciones de golpe y no dejar meter una dentro de sí misma', async ({ page }) => {
+  const errores = await abrir(page, 'ajustes');
+  for (const n of ['M3', 'M4']) await page.locator('.feed li', { hasText: new RegExp('└ ' + n + ' ') }).locator('[data-mu]').check();
+  await expect(page.locator('#mvn')).toHaveText('2 marcadas');
+  await page.selectOption('#mvd', { label: 'Nave 2' });
+  await page.click('#mvok');
+  await expect(page.locator('#toast')).toContainText('2 movidas a Nave 2');
+  await page.goto(page.url().replace(/#.*/, '#planta'));
+  await expect(page.locator('section', { hasText: 'Nave 2' }).first()).toContainText('M3');
+  // una nave no puede ir dentro de una de sus máquinas
+  await page.goto(page.url().replace(/#.*/, '#ajustes'));
+  await page.locator('.feed li', { hasText: /^Nave 1/ }).first().locator('[data-mu]').check();
+  await page.selectOption('#mvd', { label: 'Nave 1 › Célula 1 › F21' });
+  await page.click('#mvok');
+  await expect(page.locator('#toast')).toContainText('dentro de sí misma');
+  expect(errores).toEqual([]);
+});
