@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestión de Utillaje</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sobria y de trabajo, tipo SAP: clara, densa, sin adornos
+   IDEA: la ficha de control de un almacén de utillaje (código, sitio, historial)
+   PICTURE: la propia herramienta: resumen y lista viva al abrir
+   COLOUR and TYPE: blanco, tinta casi negra, azul acero como acento; estados con color propio; IBM Plex Sans
+   LAYOUT: barra superior con pestañas, contenido hasta 1240px, fichas en panel lateral/modal */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5f7,#121418);--card:light-dark(#fff,#1b1e24);--ink:light-dark(#1a1d23,#e7e9ee);--mute:light-dark(#5d6573,#9aa2b1);
+--line:light-dark(#dcdfe5,#2c313a);--acc:light-dark(#0b5cab,#5ea2ec);--acc2:light-dark(#e8f1fb,#1a2a3d);
+--ok:light-dark(#1d7a46,#4cc082);--warn:light-dark(#b3570a,#f0a050);--bad:light-dark(#b42318,#f07a70);--gray:light-dark(#6b7280,#9aa2b1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0}a{color:var(--acc);text-underline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+textarea{min-height:76px;resize:vertical}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{min-height:40px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.s{min-height:34px;padding:5px 10px;font-size:14px}
+.btn.d{color:var(--bad)}
+.wrap{max-width:1240px;margin:0 auto;padding:18px max(3vw,14px) 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+.mute{color:var(--mute)}.sm{font-size:13px}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;border:1px solid currentColor}
+.e-montado{color:var(--ok)}.e-almacenado{color:var(--acc)}.e-reparacion{color:var(--warn)}.e-baja{color:var(--gray)}.e-abierta{color:var(--bad)}.e-cerrada{color:var(--ok)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--acc2)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:14px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:10px 0 4px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top .in{max-width:1240px;margin:0 auto;padding:10px max(3vw,14px) 0;display:flex;gap:6px 18px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:700;font-size:18px;display:flex;gap:8px;align-items:center}
+.brand svg{width:26px;height:26px}
+.who{margin-left:auto;font-size:13px;color:var(--mute)}
+nav{display:flex;gap:2px;overflow-x:auto;width:100%}
+nav a{padding:10px 12px;color:var(--mute);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+nav a.on{color:var(--acc);border-color:var(--acc)}
+.banner{background:var(--acc2);color:var(--ink);font-size:13px;padding:7px max(3vw,14px);text-align:center}
+</style>
+<header class="top">
+  <div class="in">
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="9" width="26" height="17" rx="2" fill="var(--acc)"/><rect x="11" y="4" width="10" height="7" rx="1.5" fill="none" stroke="var(--acc)" stroke-width="2.4"/><rect x="3" y="15" width="26" height="2.5" fill="var(--card)" opacity=".5"/></svg>Gestión de Utillaje</div>
+    <div class="who" id="who"></div>
+    <nav id="nav">
+      <a href="#inicio">Inicio</a><a href="#utillaje">Utillaje</a><a href="#incidencias">Incidencias</a><a href="#tablon">Tablón</a><a href="#ajustes">Ajustes</a>
+    </nav>
+  </div>
+</header>
+<div class="banner" id="banner" hidden></div>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;cursor:pointer}
+.kpi b{display:block;font-size:clamp(26px,4vw,38px);line-height:1.1}
+.kpi span{font-size:13px;color:var(--mute);font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.feed{list-style:none;margin:0;padding:0}.feed li{padding:9px 0;border-bottom:1px solid var(--line)}.feed li:last-child{border:0}
+.h2{font-size:17px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+@media(max-width:800px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="wrap" id="app"><p class="mute">Cargando…</p></main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(10,14,20,.45);display:flex;justify-content:flex-end;z-index:20}
+.ov[hidden]{display:none}
+.panel{background:var(--bg);width:min(620px,100%);height:100%;overflow-y:auto;padding:18px max(3vw,16px) 40px;box-shadow:-6px 0 24px rgba(0,0,0,.2)}
+.panel .hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:12px}
+.x{border:0;background:none;font-size:26px;line-height:1;cursor:pointer;color:var(--mute);min-width:44px;min-height:44px}
+.kv{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 10px;font-size:14px}.kv dt{color:var(--mute)}.kv dd{margin:0}
+.sec{margin-top:16px}
+.msg{padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
+.msg .m{font-size:12px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:40;font-size:14px}
+</style>
+<div class="ov" id="ov" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+/* ================= CONFIGURACIÓN =================
+   Cuando tengas tu proyecto de Supabase, pon aquí la URL y la clave "anon/publishable".
+   Si se dejan vacías, la app funciona en MODO PRUEBA (datos solo en este navegador). */
+const CONFIG={url:'https://vaxwffyapagugnrusxfq.supabase.co',key:'sb_publishable_GQ1D88pvkW8ymm-5hy5Clw_16YRQ2_8'};
+
+const $=s=>document.querySelector(s);
+const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():'id-'+Date.now()+Math.random().toString(16).slice(2));
+const now=()=>new Date().toISOString();
+const fd=d=>d?new Date(d).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const toast=t=>{const x=$('#toast');x.textContent=t;x.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>x.hidden=true,2400)};
+const TABLAS=['perfiles','tipos','ubicaciones','utillajes','movimientos','incidencias','mensajes'];
+const ESTADOS={montado:'Montado',almacenado:'Almacenado',reparacion:'En reparación',baja:'De baja'};
+const CLASES={maquina:'Máquina / célula (se monta)',almacen:'Almacén (se guarda)',otro:'Otro (taller, proveedor…)'};
+
+let S={};TABLAS.forEach(t=>S[t]=[]);
+let sb=null,me=null,modo='prueba';
+
+/* ---------- Datos de prueba ---------- */
+function semilla(){
+  const t=[{id:uid(),nombre:'Moldes de inyección',campos:[{clave:'cavidades',etiqueta:'Nº cavidades',tipo:'numero'},{clave:'pieza',etiqueta:'Pieza que fabrica',tipo:'texto'},{clave:'golpes',etiqueta:'Golpes acumulados',tipo:'numero'}]},
+    {id:uid(),nombre:'Útiles de mecanizado',campos:[{clave:'centro',etiqueta:'Centro compatible',tipo:'lista',opciones:['M3','M4','M5','M6','M11']},{clave:'revision',etiqueta:'Última revisión',tipo:'fecha'}]},
+    {id:uid(),nombre:'Herramientas de corte',campos:[{clave:'diametro',etiqueta:'Diámetro (mm)',tipo:'numero'},{clave:'material',etiqueta:'Material',tipo:'lista',opciones:['Metal duro','HSS','PCD']}]}];
+  const U=(nombre,clase,padre)=>({id:uid(),nombre,clase,padre_id:padre||null});
+  const n1=U('Nave 1','otro'),n2=U('Nave 2','otro'),c1=U('Célula 1','otro',n1.id),c5=U('Célula 5','otro',n2.id),cm=U('Célula mecanizado','otro',n1.id),
+    f21=U('F21','maquina',c1.id),f22=U('F22','maquina',c1.id),f61=U('F61','maquina',c5.id),m3=U('M3','maquina',cm.id),m4=U('M4','maquina',cm.id),
+    al=U('Almacén de moldes','almacen'),ea=U('Estantería A','almacen',al.id),eb=U('Estantería B','almacen',al.id),ah=U('Armario herramientas','almacen'),tr=U('Taller de reparación','otro');
+  const ub=[n1,n2,c1,c5,cm,f21,f22,f61,m3,m4,al,ea,eb,ah,tr];
+  const d=h=>new Date(Date.now()-h*3600e3).toISOString();
+  const X=(codigo,nombre,ti,estado,u,datos)=>({id:uid(),codigo,nombre,tipo_id:t[ti].id,estado,ubicacion_id:u.id,datos,notas:'',creado:d(400)});
+  const ut=[X('MO-101','Molde carcasa bomba',0,'montado',f21,{cavidades:2,pieza:'Carcasa bomba 40',golpes:182400}),X('MO-102','Molde tapa motor',0,'almacenado',ea,{cavidades:4,pieza:'Tapa motor',golpes:95000}),
+    X('MO-115','Molde soporte',0,'reparacion',tr,{cavidades:1,pieza:'Soporte alternador',golpes:301000}),X('MO-120','Molde brida',0,'montado',f61,{cavidades:2,pieza:'Brida 3"',golpes:41000}),
+    X('UM-07','Útil amarre carcasa',1,'montado',m3,{centro:'M3',revision:'2026-10-02'}),X('UM-09','Útil amarre tapa',1,'almacenado',eb,{centro:'M4',revision:'2026-09-15'}),
+    X('HC-210','Fresa Ø12 metal duro',2,'almacenado',ah,{diametro:12,material:'Metal duro'})];
+  const mv=[{id:uid(),utillaje_id:ut[0].id,fecha:d(30),usuario:'Beatriz',accion:'montado',desde_id:ea.id,hacia_id:f21.id,notas:'Cambio de referencia'},
+    {id:uid(),utillaje_id:ut[2].id,fecha:d(20),usuario:'Juanma',accion:'reparacion',desde_id:f22.id,hacia_id:tr.id,notas:'Rebaba en la partición'},
+    {id:uid(),utillaje_id:ut[3].id,fecha:d(8),usuario:'Cristian',accion:'montado',desde_id:eb.id,hacia_id:f61.id,notas:''},
+    {id:uid(),utillaje_id:ut[1].id,fecha:d(3),usuario:'Beatriz',accion:'almacenado',desde_id:f22.id,hacia_id:ea.id,notas:'Fin de lote'}];
+  const inc=[{id:uid(),utillaje_id:ut[3].id,ubicacion_id:f61.id,fecha:d(8),usuario:'Cristian',titulo:'Fuga en circuito de refrigeración',problema:'Al montar goteaba el racor de entrada del lado fijo.',solucion:'Cambiada junta tórica del racor y apretado. Revisar en el próximo montaje.',estado:'cerrada',cerrada_por:'Cristian',cerrada_en:d(7)},
+    {id:uid(),utillaje_id:ut[2].id,ubicacion_id:f22.id,fecha:d(20),usuario:'Juanma',titulo:'Rebaba en la línea de partición',problema:'Las piezas salen con rebaba; posible desgaste del cierre.',solucion:'',estado:'abierta'}];
+  const ms=[{id:uid(),fecha:d(19),usuario:'Juanma',texto:'MO-115 al taller. ¿Alguien sabe si hay repuesto del inserto?',utillaje_id:ut[2].id},
+    {id:uid(),fecha:d(5),usuario:'Beatriz',texto:'Mañana a primera hora cambiamos referencia en F22, dejad libre la grúa.'}];
+  return {perfiles:[],tipos:t,ubicaciones:ub,utillajes:ut,movimientos:mv,incidencias:inc,mensajes:ms};
+}
+
+/* ---------- Capa de datos: el resto de la app no sabe si es prueba o Supabase ---------- */
+const db={
+  async cargar(){
+    if(modo==='prueba'){S=ls.get('utillaje-demo')||semilla();TABLAS.forEach(t=>S[t]=S[t]||[]);ls.set('utillaje-demo',S);return}
+    const r=await Promise.all(TABLAS.map(t=>sb.from(t).select('*')));
+    r.forEach((x,i)=>{if(x.error)throw x.error;S[TABLAS[i]]=x.data});
+  },
+  async ins(t,o){
+    if(modo==='prueba'){o={id:uid(),...o};if(['movimientos','incidencias','mensajes'].includes(t)&&!o.fecha)o.fecha=now();if(!o.creado)o.creado=now();S[t].push(o);ls.set('utillaje-demo',S);return o}
+    const {data,error}=await sb.from(t).insert(o).select().single();if(error)throw error;S[t].push(data);return data;
+  },
+  async upd(t,id,p){
+    if(modo==='prueba'){Object.assign(S[t].find(x=>x.id===id),p);ls.set('utillaje-demo',S);return}
+    const {error}=await sb.from(t).update(p).eq('id',id);if(error)throw error;Object.assign(S[t].find(x=>x.id===id),p);
+  },
+  async del(t,id){
+    if(modo==='prueba'){S[t]=S[t].filter(x=>x.id!==id);ls.set('utillaje-demo',S);return}
+    const {error}=await sb.from(t).delete().eq('id',id);if(error)throw error;S[t]=S[t].filter(x=>x.id!==id);
+  }
+};
+const intenta=async(f)=>{try{await f()}catch(err){toast('Error: '+(err.message||err))}};
+
+/* ---------- Ayudas ---------- */
+const byId=(t,id)=>S[t].find(x=>x.id===id);
+const ruta=id=>{const p=[];let u=byId('ubicaciones',id),g=0;while(u&&g++<10){p.unshift(u.nombre);u=byId('ubicaciones',u.padre_id)}return p.join(' › ')||'—'};
+const chip=s=>`<span class="chip e-${e(s)}">${e(ESTADOS[s]||(s==='abierta'?'Abierta':s==='cerrada'?'Resuelta':s))}</span>`;
+const ultMov=id=>S.movimientos.filter(m=>m.utillaje_id===id).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
+const esAdmin=()=>modo==='prueba'||me?.rol==='admin';
+const opcUb=(clases,sel)=>S.ubicaciones.filter(u=>!clases||clases.includes(u.clase)).map(u=>({id:u.id,t:ruta(u.id)})).sort((a,b)=>a.t.localeCompare(b.t)).map(u=>`<option value="${e(u.id)}" ${u.id===sel?'selected':''}>${e(u.t)}</option>`).join('');
+const ACC={montado:'montar',almacenado:'almacenar',reparacion:'reparacion',baja:'baja',alta:'alta'};
+const txtAcc=m=>({montado:'Montado en',almacenado:'Almacenado en',reparacion:'Enviado a',baja:'Dado de baja',alta:'Dado de alta en'}[m.accion]||m.accion);
+
+/* ---------- Vistas ---------- */
+let filtro={q:'',tipo:'',estado:''},filtroInc='abierta';
+function vista(){
+  const v=(location.hash||'#inicio').slice(1);
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+  const f={inicio,utillaje,incidencias,tablon,ajustes}[v]||inicio;f();
+}
+function inicio(){
+  const c=k=>S.utillajes.filter(u=>u.estado===k).length,ab=S.incidencias.filter(i=>i.estado==='abierta');
+  const mv=[...S.movimientos].sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,10);
+  $('#app').innerHTML=`
+  <div class="kpis">
+    <div class="kpi" data-go="montado"><b class="e-montado">${c('montado')}</b><span>Montados</span></div>
+    <div class="kpi" data-go="almacenado"><b class="e-almacenado">${c('almacenado')}</b><span>Almacenados</span></div>
+    <div class="kpi" data-go="reparacion"><b class="e-reparacion">${c('reparacion')}</b><span>En reparación</span></div>
+    <div class="kpi" data-goinc="1"><b class="e-abierta">${ab.length}</b><span>Incidencias abiertas</span></div>
+  </div>
+  <div class="two">
+    <section class="card"><h2 class="h2">Últimos cambios</h2>
+      <ul class="feed">${mv.map(m=>{const u=byId('utillajes',m.utillaje_id);return `<li><a href="#" data-u="${e(m.utillaje_id)}"><b>${e(u?.codigo)}</b></a> ${e(u?.nombre)}<br><span class="sm">${e(txtAcc(m))} ${m.hacia_id?e(ruta(m.hacia_id)):''}</span><br><span class="sm mute">${e(fd(m.fecha))} · ${e(m.usuario)}${m.notas?' · '+e(m.notas):''}</span></li>`}).join('')||'<li class="mute">Aún no hay movimientos.</li>'}</ul>
+    </section>
+    <div class="grid" style="align-content:start">
+      <section class="card"><h2 class="h2">Incidencias abiertas</h2>
+        <ul class="feed">${ab.map(i=>`<li><a href="#" data-i="${e(i.id)}"><b>${e(i.titulo)}</b></a><br><span class="sm mute">${e(byId('utillajes',i.utillaje_id)?.codigo)} · ${e(fd(i.fecha))} · ${e(i.usuario)}</span></li>`).join('')||'<li class="mute">Ninguna. Todo en orden.</li>'}</ul>
+      </section>
+      <section class="card"><h2 class="h2">Tablón <a class="sm" href="#tablon">Ver todo</a></h2>
+        <ul class="feed">${[...S.mensajes].sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,3).map(m=>`<li>${e(m.texto)}<br><span class="sm mute">${e(m.usuario)} · ${e(fd(m.fecha))}</span></li>`).join('')||'<li class="mute">Sin mensajes.</li>'}</ul>
+      </section>
+    </div>
+  </div>`;
+  $('#app').querySelectorAll('[data-go]').forEach(k=>k.onclick=()=>{filtro={q:'',tipo:'',estado:k.dataset.go};location.hash='utillaje'});
+  $('#app').querySelector('[data-goinc]').onclick=()=>{filtroInc='abierta';location.hash='incidencias'};
+}
+function utillaje(){
+  const q=filtro.q.toLowerCase();
+  const l=S.utillajes.filter(u=>(!filtro.tipo||u.tipo_id===filtro.tipo)&&(!filtro.estado||u.estado===filtro.estado)&&(!q||(u.codigo+' '+u.nombre+' '+ruta(u.ubicacion_id)+' '+JSON.stringify(u.datos)).toLowerCase().includes(q))).sort((a,b)=>a.codigo.localeCompare(b.codigo));
+  $('#app').innerHTML=`
+  <div class="row" style="margin-bottom:12px"><h1 style="font-size:24px;margin-right:auto">Utillaje <span class="mute sm">${l.length} de ${S.utillajes.length}</span></h1>
+    <button class="btn" id="copiar">Copiar listado</button><button class="btn p" id="nuevo">+ Nuevo utillaje</button></div>
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <input id="q" placeholder="Buscar por código, nombre, máquina, pieza…" value="${e(filtro.q)}" style="flex:2 1 240px">
+      <select id="ft" style="flex:1 1 160px"><option value="">Todos los tipos</option>${S.tipos.map(t=>`<option value="${e(t.id)}" ${t.id===filtro.tipo?'selected':''}>${e(t.nombre)}</option>`).join('')}</select>
+      <select id="fe" style="flex:1 1 140px"><option value="">Todos los estados</option>${Object.entries(ESTADOS).map(([k,v])=>`<option value="${k}" ${k===filtro.estado?'selected':''}>${v}</option>`).join('')}</select>
+    </div>
+    <table class="stack"><thead><tr><th>Código</th><th>Nombre</th><th>Tipo</th><th>Estado</th><th>Dónde está</th><th>Último cambio</th></tr></thead>
+    <tbody>${l.map(u=>{const m=ultMov(u.id);return `<tr class="click" data-u="${e(u.id)}"><td><b>${e(u.codigo)}</b></td><td>${e(u.nombre)}</td><td>${e(byId('tipos',u.tipo_id)?.nombre)}</td><td>${chip(u.estado)}</td><td>${e(ruta(u.ubicacion_id))}</td><td class="sm">${m?e(fd(m.fecha)+' · '+m.usuario):''}</td></tr>`}).join('')||'<tr><td colspan="6" class="mute">No hay utillaje con esos filtros.</td></tr>'}</tbody></table>
+  </div>`;
+  $('#q').oninput=ev=>{filtro.q=ev.target.value;const p=ev.target.selectionStart;utillaje();$('#q').focus();$('#q').setSelectionRange(p,p)};
+  $('#ft').onchange=ev=>{filtro.tipo=ev.target.value;utillaje()};
+  $('#fe').onchange=ev=>{filtro.estado=ev.target.value;utillaje()};
+  $('#nuevo').onclick=()=>formUtillaje();
+  $('#copiar').onclick=async()=>{const t=['Código\tNombre\tTipo\tEstado\tUbicación',...l.map(u=>[u.codigo,u.nombre,byId('tipos',u.tipo_id)?.nombre||'',ESTADOS[u.estado],ruta(u.ubicacion_id)].join('\t'))].join('\n');try{await navigator.clipboard.writeText(t);toast('Listado copiado: pégalo en Excel')}catch{toast('No se pudo copiar')}};
+}
+function incidencias(){
+  const l=S.incidencias.filter(i=>filtroInc==='todas'||i.estado===filtroInc).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  $('#app').innerHTML=`
+  <div class="row" style="margin-bottom:12px"><h1 style="font-size:24px;margin-right:auto">Incidencias de montaje</h1>
+    <select id="fi" style="width:auto">${[['abierta','Abiertas'],['cerrada','Resueltas'],['todas','Todas']].map(([k,v])=>`<option value="${k}" ${k===filtroInc?'selected':''}>${v}</option>`).join('')}</select>
+    <button class="btn p" id="ninc">+ Nueva incidencia</button></div>
+  <div class="card"><table class="stack"><thead><tr><th>Fecha</th><th>Utillaje</th><th>Problema</th><th>Dónde</th><th>Estado</th><th>Apuntó</th></tr></thead>
+  <tbody>${l.map(i=>{const u=byId('utillajes',i.utillaje_id);return `<tr class="click" data-i="${e(i.id)}"><td class="sm">${e(fd(i.fecha))}</td><td><b>${e(u?.codigo)}</b></td><td>${e(i.titulo)}</td><td>${e(ruta(i.ubicacion_id))}</td><td>${chip(i.estado)}</td><td>${e(i.usuario)}</td></tr>`}).join('')||'<tr><td colspan="6" class="mute">No hay incidencias aquí.</td></tr>'}</tbody></table></div>`;
+  $('#fi').onchange=ev=>{filtroInc=ev.target.value;incidencias()};
+  $('#ninc').onclick=()=>formIncidencia();
+}
+function tablon(){
+  const l=[...S.mensajes].sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  $('#app').innerHTML=`<h1 style="font-size:24px;margin-bottom:12px">Tablón de gestores</h1>
+  <div class="card" style="max-width:760px">
+    <form id="fm"><textarea id="tm" placeholder="Escribe un aviso para los demás gestores…" required></textarea>
+    <div class="row" style="margin-top:8px"><select id="mu" style="flex:1 1 200px"><option value="">Sin relacionar con utillaje</option>${S.utillajes.map(u=>`<option value="${e(u.id)}">${e(u.codigo+' · '+u.nombre)}</option>`).join('')}</select><button class="btn p">Publicar</button></div></form>
+    <div class="sec">${l.map(m=>msgHTML(m,true)).join('')||'<p class="mute">Aún no hay mensajes.</p>'}</div></div>`;
+  $('#fm').onsubmit=ev=>{ev.preventDefault();intenta(async()=>{await db.ins('mensajes',{usuario:me.nombre,texto:$('#tm').value.trim(),utillaje_id:$('#mu').value||null});tablon()})};
+}
+const msgHTML=(m,ref)=>{const u=m.utillaje_id&&byId('utillajes',m.utillaje_id),i=m.incidencia_id&&byId('incidencias',m.incidencia_id);
+  return `<div class="msg">${e(m.texto)}<div class="m">${e(m.usuario)} · ${e(fd(m.fecha))}${ref&&u?` · sobre <a href="#" data-u="${e(u.id)}">${e(u.codigo)}</a>`:''}${ref&&i?` · incidencia <a href="#" data-i="${e(i.id)}">${e(i.titulo)}</a>`:''}</div></div>`};
+
+/* ---------- Ajustes: aquí se "configura" la app sin programar ---------- */
+function ajustes(){
+  const adm=esAdmin();
+  const arbol=(padre,n)=>S.ubicaciones.filter(u=>(u.padre_id||null)===padre).sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(u=>`<li style="padding-left:${n*16}px" class="row"><span style="margin-right:auto">${n?'└ ':''}${e(u.nombre)} <span class="sm mute">${e(CLASES[u.clase].split(' (')[0])}</span></span>${adm?`<button class="btn s d" data-bu="${e(u.id)}">Quitar</button>`:''}</li>`+arbol(u.id,n+1)).join('');
+  $('#app').innerHTML=`<h1 style="font-size:24px;margin-bottom:4px">Ajustes</h1>
+  <p class="mute" style="margin-top:0">Aquí se adapta la app a cada departamento: tipos de utillaje, sus campos y los sitios. Sin tocar código.${adm?'':' Solo el administrador puede cambiarlos.'}</p>
+  <div class="two">
+    <section class="card"><h2 class="h2">Tipos de utillaje y sus campos</h2>
+      ${S.tipos.map(t=>`<div class="sec" style="margin-top:10px;padding-bottom:10px;border-bottom:1px solid var(--line)"><div class="row"><b style="margin-right:auto">${e(t.nombre)}</b>${adm?`<button class="btn s" data-campo="${e(t.id)}">+ Campo</button><button class="btn s d" data-bt="${e(t.id)}">Quitar tipo</button>`:''}</div>
+        <div class="row sm" style="margin-top:6px">${(t.campos||[]).map((c,i)=>`<span class="chip" style="color:var(--mute)">${e(c.etiqueta)} · ${e(c.tipo)}${c.opciones?': '+e(c.opciones.join(', ')):''}${adm?` <a href="#" data-qc="${e(t.id)}" data-qi="${i}" aria-label="Quitar campo">✕</a>`:''}</span>`).join('')||'<span class="mute">Sin campos propios</span>'}</div></div>`).join('')}
+      ${adm?`<form id="ft" class="row" style="margin-top:12px"><input id="nt" placeholder="Nuevo tipo (ej. Matrices)" required style="flex:1 1 200px"><button class="btn p">Añadir tipo</button></form>`:''}
+    </section>
+    <section class="card"><h2 class="h2">Ubicaciones</h2>
+      <ul class="feed">${arbol(null,0)}</ul>
+      ${adm?`<form id="fu" style="margin-top:10px"><label for="un">Nueva ubicación</label><input id="un" placeholder="Ej. F25, Estantería C, Célula 2" required>
+      <div class="row" style="margin-top:8px"><select id="uc" style="flex:1 1 180px">${Object.entries(CLASES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+      <select id="up" style="flex:1 1 180px"><option value="">Dentro de: (ninguna)</option>${opcUb()}</select><button class="btn p">Añadir</button></div></form>`:''}
+    </section>
+  </div>
+  <div class="two">
+    <section class="card"><h2 class="h2">Conexión</h2>
+      ${modo==='prueba'?`<p class="sm">Ahora estás en <b>modo prueba</b>: los datos se guardan solo en este navegador. Para usarla de verdad entre varios gestores, conecta tu proyecto de Supabase.</p>
+      <label for="cu">URL del proyecto</label><input id="cu" placeholder="https://xxxx.supabase.co"><label for="ck">Clave anon / publishable</label><input id="ck">
+      <div class="row" style="margin-top:10px"><button class="btn p" id="con">Conectar</button><button class="btn d" id="rst">Reiniciar datos de prueba</button></div>`
+      :`<p class="sm">Conectado a Supabase como <b>${e(me.nombre)}</b> (${e(me.rol)}).</p><div class="row"><button class="btn" id="out">Cerrar sesión</button>${CONFIG.url?'':'<button class="btn d" id="desc">Desconectar y volver a prueba</button>'}</div>`}
+    </section>
+    ${modo!=='prueba'?`<section class="card"><h2 class="h2">Gestores</h2><ul class="feed">${S.perfiles.map(p=>`<li class="row"><span style="margin-right:auto">${e(p.nombre)}</span>${adm&&p.id!==me.id?`<select data-rol="${e(p.id)}" style="width:auto"><option value="gestor" ${p.rol==='gestor'?'selected':''}>Gestor</option><option value="admin" ${p.rol==='admin'?'selected':''}>Admin</option></select>`:`<span class="sm mute">${e(p.rol)}</span>`}</li>`).join('')}</ul><p class="sm mute">Cada gestor se registra con su email desde la pantalla de entrada.</p></section>`:''}
+  </div>`;
+  const A=$('#app');
+  A.querySelector('#ft')?.addEventListener('submit',ev=>{ev.preventDefault();intenta(async()=>{await db.ins('tipos',{nombre:$('#nt').value.trim(),campos:[]});ajustes()})});
+  A.querySelector('#fu')?.addEventListener('submit',ev=>{ev.preventDefault();intenta(async()=>{await db.ins('ubicaciones',{nombre:$('#un').value.trim(),clase:$('#uc').value,padre_id:$('#up').value||null});ajustes()})});
+  A.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{if(S.utillajes.some(u=>u.tipo_id===b.dataset.bt))return toast('Hay utillaje de este tipo: cámbialo antes');intenta(async()=>{await db.del('tipos',b.dataset.bt);ajustes()})});
+  A.querySelectorAll('[data-bu]').forEach(b=>b.onclick=()=>{const id=b.dataset.bu;if(S.utillajes.some(u=>u.ubicacion_id===id)||S.ubicaciones.some(u=>u.padre_id===id))return toast('Tiene utillaje o sitios dentro: vacíala antes');intenta(async()=>{await db.del('ubicaciones',id);ajustes()})});
+  A.querySelectorAll('[data-qc]').forEach(a=>a.onclick=ev=>{ev.preventDefault();const t=byId('tipos',a.dataset.qc);const c=[...t.campos];c.splice(+a.dataset.qi,1);intenta(async()=>{await db.upd('tipos',t.id,{campos:c});ajustes()})});
+  A.querySelectorAll('[data-campo]').forEach(b=>b.onclick=()=>formCampo(b.dataset.campo));
+  A.querySelectorAll('[data-rol]').forEach(s=>s.onchange=()=>intenta(async()=>{await db.upd('perfiles',s.dataset.rol,{rol:s.value});toast('Rol cambiado')}));
+  A.querySelector('#con')?.addEventListener('click',()=>{const u=$('#cu').value.trim(),k=$('#ck').value.trim();if(!u||!k)return toast('Pon URL y clave');ls.set('utillaje-conexion',{url:u,key:k});location.reload()});
+  A.querySelector('#rst')?.addEventListener('click',()=>{ls.set('utillaje-demo',null);location.reload()});
+  A.querySelector('#out')?.addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
+  A.querySelector('#desc')?.addEventListener('click',async()=>{await sb.auth.signOut();ls.set('utillaje-conexion',null);location.reload()});
+}
+
+/* ---------- Panel lateral (fichas y formularios) ---------- */
+const abrir=h=>{$('#panel').innerHTML=h;$('#ov').hidden=false;$('#panel').scrollTop=0;$('#panel').querySelector('.x')?.addEventListener('click',cerrar)};
+const cerrar=()=>{$('#ov').hidden=true;vista()};
+const cab=(t,sub)=>`<div class="hd"><div><h2 style="font-size:22px">${t}</h2>${sub?`<div class="mute sm">${sub}</div>`:''}</div><button class="x" aria-label="Cerrar">×</button></div>`;
+
+function ficha(id){
+  const u=byId('utillajes',id);if(!u)return;const t=byId('tipos',u.tipo_id);
+  const mv=S.movimientos.filter(m=>m.utillaje_id===id).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const inc=S.incidencias.filter(i=>i.utillaje_id===id).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const ms=S.mensajes.filter(m=>m.utillaje_id===id).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  abrir(cab(e(u.codigo)+' · '+e(u.nombre),e(t?.nombre))+`
+  <div class="card"><div class="row" style="margin-bottom:10px">${chip(u.estado)}<b>${e(ruta(u.ubicacion_id))}</b></div>
+    <dl class="kv">${(t?.campos||[]).map(c=>`<dt>${e(c.etiqueta)}</dt><dd>${e(u.datos?.[c.clave]??'—')}</dd>`).join('')}${u.notas?`<dt>Notas</dt><dd>${e(u.notas)}</dd>`:''}</dl>
+    <div class="row" style="margin-top:12px"><button class="btn p" id="mov">Cambiar sitio / estado</button><button class="btn" id="inc">+ Incidencia</button><button class="btn" id="edi">Editar</button>${esAdmin()?'<button class="btn d" id="bor">Borrar</button>':''}</div></div>
+  ${inc.some(i=>i.estado==='abierta')?`<p class="card e-abierta" style="margin-top:12px">Tiene incidencias abiertas: revísalas antes de montar.</p>`:''}
+  <div class="sec"><h3 class="h2">Incidencias anteriores</h3>${inc.map(i=>`<div class="msg"><a href="#" data-i="${e(i.id)}"><b>${e(i.titulo)}</b></a> ${chip(i.estado)}<div class="sm">${e(i.problema)}</div>${i.solucion?`<div class="sm"><b>Solución:</b> ${e(i.solucion)}</div>`:''}<div class="m">${e(fd(i.fecha))} · ${e(i.usuario)} · ${e(ruta(i.ubicacion_id))}</div></div>`).join('')||'<p class="mute sm">Ninguna. Buen historial.</p>'}</div>
+  <div class="sec"><h3 class="h2">Historial de movimientos</h3>${mv.map(m=>`<div class="msg"><b>${e(txtAcc(m))}</b> ${m.hacia_id?e(ruta(m.hacia_id)):''}${m.desde_id?`<span class="sm mute"> (venía de ${e(ruta(m.desde_id))})</span>`:''}${m.notas?`<div class="sm">${e(m.notas)}</div>`:''}<div class="m">${e(fd(m.fecha))} · ${e(m.usuario)}</div></div>`).join('')||'<p class="mute sm">Sin movimientos.</p>'}</div>
+  <div class="sec"><h3 class="h2">Comentarios de gestores</h3>${ms.map(m=>msgHTML(m)).join('')}
+    <form id="fc" class="row"><input id="tc" placeholder="Escribe un comentario…" required style="flex:1 1 200px"><button class="btn p">Enviar</button></form></div>`);
+  $('#mov').onclick=()=>formMover(id);$('#inc').onclick=()=>formIncidencia(id);$('#edi').onclick=()=>formUtillaje(id);
+  $('#bor')?.addEventListener('click',()=>{const b=$('#bor');if(b.dataset.ok)return intenta(async()=>{await db.del('utillajes',id);['movimientos','incidencias','mensajes'].forEach(t=>S[t]=S[t].filter(m=>m.utillaje_id!==id));if(modo==='prueba')ls.set('utillaje-demo',S);cerrar();toast('Borrado')});b.dataset.ok=1;b.textContent='Pulsa otra vez para borrar'});
+  $('#fc').onsubmit=ev=>{ev.preventDefault();intenta(async()=>{await db.ins('mensajes',{usuario:me.nombre,texto:$('#tc').value.trim(),utillaje_id:id});ficha(id)})};
+}
+const campoInput=(c,v)=>{const n=`c-${e(c.clave)}`;
+  if(c.tipo==='lista')return `<select id="${n}" data-k="${e(c.clave)}"><option value=""></option>${(c.opciones||[]).map(o=>`<option ${o==v?'selected':''}>${e(o)}</option>`).join('')}</select>`;
+  return `<input id="${n}" data-k="${e(c.clave)}" type="${c.tipo==='numero'?'number':c.tipo==='fecha'?'date':'text'}" value="${e(v??'')}">`};
+function formUtillaje(id){
+  const u=id?byId('utillajes',id):null;
+  abrir(cab(u?'Editar '+e(u.codigo):'Nuevo utillaje')+`<form id="f" class="card">
+    <label for="co">Código</label><input id="co" required value="${e(u?.codigo)}" placeholder="Ej. MO-130">
+    <label for="no">Nombre</label><input id="no" required value="${e(u?.nombre)}">
+    <label for="ti">Tipo</label><select id="ti" required>${S.tipos.map(t=>`<option value="${e(t.id)}" ${t.id===u?.tipo_id?'selected':''}>${e(t.nombre)}</option>`).join('')}</select>
+    <div id="cps"></div>
+    ${u?'':`<label for="es">Dónde está ahora</label><div class="row"><select id="es" style="flex:1 1 140px">${Object.entries(ESTADOS).filter(([k])=>k!=='baja').map(([k,v])=>`<option value="${k}" ${k==='almacenado'?'selected':''}>${v}</option>`).join('')}</select><select id="ub" style="flex:2 1 200px">${opcUb()}</select></div>`}
+    <label for="nt">Notas</label><textarea id="nt">${e(u?.notas)}</textarea>
+    <div class="row" style="margin-top:14px"><button class="btn p">Guardar</button></div></form>`);
+  const pinta=()=>{const t=byId('tipos',$('#ti').value);$('#cps').innerHTML=(t?.campos||[]).map(c=>`<label for="c-${e(c.clave)}">${e(c.etiqueta)}</label>${campoInput(c,u?.datos?.[c.clave])}`).join('')};
+  pinta();$('#ti').onchange=pinta;
+  $('#f').onsubmit=ev=>{ev.preventDefault();
+    const datos={};$('#cps').querySelectorAll('[data-k]').forEach(i=>{if(i.value!=='')datos[i.dataset.k]=i.type==='number'?+i.value:i.value});
+    const o={codigo:$('#co').value.trim(),nombre:$('#no').value.trim(),tipo_id:$('#ti').value,datos,notas:$('#nt').value.trim()};
+    if(S.utillajes.some(x=>x.codigo.toLowerCase()===o.codigo.toLowerCase()&&x.id!==id))return toast('Ya existe ese código');
+    intenta(async()=>{if(u){await db.upd('utillajes',id,o);ficha(id)}else{o.estado=$('#es').value;o.ubicacion_id=$('#ub').value||null;const n=await db.ins('utillajes',o);
+      await db.ins('movimientos',{utillaje_id:n.id,usuario:me.nombre,accion:'alta',hacia_id:o.ubicacion_id,notas:'Alta en la app'});ficha(n.id)}toast('Guardado')})};
+}
+function formMover(id){
+  const u=byId('utillajes',id);
+  abrir(cab('Cambiar '+e(u.codigo),'Ahora: '+e(ESTADOS[u.estado])+' en '+e(ruta(u.ubicacion_id)))+`<form id="f" class="card">
+    <label for="ac">¿Qué se ha hecho?</label><select id="ac"><option value="montado">Montar en máquina</option><option value="almacenado">Guardar en almacén</option><option value="reparacion">Enviar a reparación / otro sitio</option><option value="baja">Dar de baja</option></select>
+    <div id="dd"><label for="de">¿Dónde?</label><select id="de"></select></div>
+    <label for="nt">Notas del cambio</label><textarea id="nt" placeholder="Motivo, referencia, turno…"></textarea>
+    <label class="row" style="color:var(--ink);font-size:15px"><input type="checkbox" id="pb" style="width:22px;height:22px"> Hubo problemas al montar / desmontar</label>
+    <div id="pp" hidden><label for="pt">Problema (resumen)</label><input id="pt" placeholder="Ej. No cerraba el molde"><label for="pd">Qué pasó</label><textarea id="pd"></textarea>
+      <label for="ps">Cómo se solucionó (vacío si sigue pendiente)</label><textarea id="ps"></textarea></div>
+    <div class="row" style="margin-top:14px"><button class="btn p">Guardar cambio</button></div></form>`);
+  const dest=()=>{const a=$('#ac').value,cl={montado:['maquina'],almacenado:['almacen'],reparacion:null,baja:[]}[a];$('#dd').hidden=a==='baja';$('#de').innerHTML=opcUb(cl)};
+  dest();$('#ac').onchange=dest;$('#pb').onchange=ev=>$('#pp').hidden=!ev.target.checked;
+  $('#f').onsubmit=ev=>{ev.preventDefault();const a=$('#ac').value,h=a==='baja'?null:$('#de').value||null;if(a!=='baja'&&!h)return toast('Elige dónde (créalo en Ajustes si falta)');
+    if($('#pb').checked&&!$('#pt').value.trim())return toast('Pon un resumen del problema');
+    intenta(async()=>{const desde=u.ubicacion_id;await db.upd('utillajes',id,{estado:a,ubicacion_id:h});
+      await db.ins('movimientos',{utillaje_id:id,usuario:me.nombre,accion:a,desde_id:desde,hacia_id:h,notas:$('#nt').value.trim()});
+      if($('#pb').checked){const s=$('#ps').value.trim();await db.ins('incidencias',{utillaje_id:id,ubicacion_id:h||desde,usuario:me.nombre,titulo:$('#pt').value.trim(),problema:$('#pd').value.trim(),solucion:s,estado:s?'cerrada':'abierta',...(s?{cerrada_por:me.nombre,cerrada_en:now()}:{})})}
+      toast('Cambio guardado');ficha(id)})};
+}
+function formIncidencia(uid0){
+  abrir(cab('Nueva incidencia')+`<form id="f" class="card">
+    <label for="iu">Utillaje</label><select id="iu" required>${S.utillajes.map(u=>`<option value="${e(u.id)}" ${u.id===uid0?'selected':''}>${e(u.codigo+' · '+u.nombre)}</option>`).join('')}</select>
+    <label for="pt">Problema (resumen)</label><input id="pt" required><label for="pd">Qué pasó</label><textarea id="pd"></textarea>
+    <label for="ps">Cómo se solucionó (vacío si sigue pendiente)</label><textarea id="ps"></textarea>
+    <div class="row" style="margin-top:14px"><button class="btn p">Guardar</button></div></form>`);
+  $('#f').onsubmit=ev=>{ev.preventDefault();const u=byId('utillajes',$('#iu').value),s=$('#ps').value.trim();
+    intenta(async()=>{const n=await db.ins('incidencias',{utillaje_id:u.id,ubicacion_id:u.ubicacion_id,usuario:me.nombre,titulo:$('#pt').value.trim(),problema:$('#pd').value.trim(),solucion:s,estado:s?'cerrada':'abierta',...(s?{cerrada_por:me.nombre,cerrada_en:now()}:{})});verInc(n.id);toast('Incidencia guardada')})};
+}
+function verInc(id){
+  const i=byId('incidencias',id);if(!i)return;const u=byId('utillajes',i.utillaje_id);const ms=S.mensajes.filter(m=>m.incidencia_id===id).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  abrir(cab(e(i.titulo),`<a href="#" data-u="${e(u?.id)}">${e(u?.codigo)} · ${e(u?.nombre)}</a>`)+`<div class="card"><div class="row" style="margin-bottom:8px">${chip(i.estado)}<span class="sm mute">${e(fd(i.fecha))} · ${e(i.usuario)} · ${e(ruta(i.ubicacion_id))}</span></div>
+    <p style="margin:0 0 8px">${e(i.problema)||'<span class="mute">Sin detalle</span>'}</p>
+    ${i.estado==='cerrada'?`<div class="msg"><b>Solución:</b> ${e(i.solucion)}<div class="m">Resuelta por ${e(i.cerrada_por)} · ${e(fd(i.cerrada_en))}</div></div><button class="btn s" id="reab">Reabrir</button>`
+    :`<form id="fs"><label for="ss">Cómo se solucionó</label><textarea id="ss" required></textarea><button class="btn p" style="margin-top:8px">Marcar como resuelta</button></form>`}</div>
+    <div class="sec"><h3 class="h2">Conversación</h3>${ms.map(m=>msgHTML(m)).join('')}<form id="fc" class="row"><input id="tc" placeholder="Pregunta o aporta algo…" required style="flex:1 1 200px"><button class="btn p">Enviar</button></form></div>`);
+  $('#fs')?.addEventListener('submit',ev=>{ev.preventDefault();intenta(async()=>{await db.upd('incidencias',id,{solucion:$('#ss').value.trim(),estado:'cerrada',cerrada_por:me.nombre,cerrada_en:now()});verInc(id);toast('Resuelta')})});
+  $('#reab')?.addEventListener('click',()=>intenta(async()=>{await db.upd('incidencias',id,{estado:'abierta'});verInc(id)}));
+  $('#fc').onsubmit=ev=>{ev.preventDefault();intenta(async()=>{await db.ins('mensajes',{usuario:me.nombre,texto:$('#tc').value.trim(),incidencia_id:id,utillaje_id:i.utillaje_id});verInc(id)})};
+}
+function formCampo(tid){
+  const t=byId('tipos',tid);
+  abrir(cab('Nuevo campo',e(t.nombre))+`<form id="f" class="card"><label for="ce">Nombre del campo</label><input id="ce" required placeholder="Ej. Peso (kg)">
+    <label for="ct">Tipo de dato</label><select id="ct"><option value="texto">Texto</option><option value="numero">Número</option><option value="fecha">Fecha</option><option value="lista">Lista de opciones</option></select>
+    <div id="co" hidden><label for="cop">Opciones separadas por comas</label><input id="cop" placeholder="Ej. Bueno, Regular, Malo"></div>
+    <div class="row" style="margin-top:14px"><button class="btn p">Añadir campo</button></div></form>`);
+  $('#ct').onchange=ev=>$('#co').hidden=ev.target.value!=='lista';
+  $('#f').onsubmit=ev=>{ev.preventDefault();const et=$('#ce').value.trim(),ti=$('#ct').value;
+    const clave=et.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'campo';
+    if((t.campos||[]).some(c=>c.clave===clave))return toast('Ya hay un campo con ese nombre');
+    const c={clave,etiqueta:et,tipo:ti};if(ti==='lista')c.opciones=$('#cop').value.split(',').map(s=>s.trim()).filter(Boolean);
+    intenta(async()=>{await db.upd('tipos',tid,{campos:[...(t.campos||[]),c]});$('#ov').hidden=true;location.hash='ajustes';ajustes();toast('Campo añadido')})};
+}
+
+/* ---------- Clics globales en enlaces a fichas ---------- */
+document.addEventListener('click',ev=>{const a=ev.target.closest('[data-u],[data-i]');if(!a||a.tagName==='SELECT'||a.tagName==='OPTION')return;
+  if(a.closest('form')&&a.tagName!=='A')return;ev.preventDefault();a.dataset.u?ficha(a.dataset.u):verInc(a.dataset.i)});
+$('#ov').addEventListener('click',ev=>{if(ev.target.id==='ov')cerrar()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#ov').hidden)cerrar()});
+addEventListener('hashchange',()=>{$('#ov').hidden=true;vista()});
+
+/* ---------- Entrada (login) para modo Supabase ---------- */
+function login(err){
+  $('#nav').hidden=true;
+  $('#app').innerHTML=`<form id="fl" class="card" style="max-width:420px;margin:40px auto"><h1 style="font-size:24px">Entrar</h1><p class="mute sm">Acceso para gestores.</p>
+    <label for="le">Email</label><input id="le" type="email" required autocomplete="username"><label for="lp">Contraseña</label><input id="lp" type="password" required minlength="6" autocomplete="current-password">
+    <div id="nn" hidden><label for="ln">Tu nombre (como te verán los demás)</label><input id="ln"></div>
+    ${err?`<p class="e-abierta sm">${e(err)}</p>`:''}
+    <div class="row" style="margin-top:14px"><button class="btn p" id="be">Entrar</button><button type="button" class="btn" id="br">Soy nuevo: registrarme</button></div></form>`;
+  let reg=false;
+  $('#br').onclick=()=>{reg=!reg;$('#nn').hidden=!reg;$('#ln').required=reg;$('#be').textContent=reg?'Crear cuenta':'Entrar';$('#br').textContent=reg?'Ya tengo cuenta':'Soy nuevo: registrarme'};
+  $('#fl').onsubmit=async ev=>{ev.preventDefault();const em=$('#le').value,pw=$('#lp').value;
+    const r=reg?await sb.auth.signUp({email:em,password:pw}):await sb.auth.signInWithPassword({email:em,password:pw});
+    if(r.error)return login(r.error.message);
+    if(reg){if(!r.data.session)return login('Revisa tu email para confirmar la cuenta y luego entra.');ls.set('utillaje-nombre',$('#ln').value.trim())}
+    arrancar()};
+}
+async function perfil(){
+  const {data:{user}}=await sb.auth.getUser();if(!user)return null;
+  let {data:p}=await sb.from('perfiles').select('*').eq('id',user.id).maybeSingle();
+  if(!p){const nombre=ls.get('utillaje-nombre')||user.email.split('@')[0];const r=await sb.from('perfiles').insert({id:user.id,nombre}).select().single();if(r.error)throw r.error;p=r.data}
+  return p;
+}
+let rt;
+async function arrancar(){
+  try{
+    const cx=CONFIG.url?CONFIG:ls.get('utillaje-conexion');
+    if(cx?.url&&window.supabase){
+      modo='supabase';sb=sb||window.supabase.createClient(cx.url,cx.key);
+      const {data:{session}}=await sb.auth.getSession();if(!session)return login();
+      me=await perfil();$('#banner').hidden=true;
+      if(!rt)rt=sb.channel('cambios').on('postgres_changes',{event:'*',schema:'public'},()=>{clearTimeout(arrancar.t);arrancar.t=setTimeout(async()=>{await db.cargar();if($('#ov').hidden)vista()},600)}).subscribe();
+    }else{
+      modo='prueba';me={nombre:ls.get('utillaje-yo')||'Cristian',rol:'admin'};
+      const b=$('#banner');b.hidden=false;b.innerHTML=`Modo prueba con datos de ejemplo (solo en este navegador). Apuntas como <select id="yo" style="width:auto;padding:2px 6px;font-size:13px">${['Cristian','Beatriz','Juanma'].map(n=>`<option ${n===me.nombre?'selected':''}>${n}</option>`).join('')}</select>`;
+      $('#yo').onchange=ev=>{me.nombre=ev.target.value;ls.set('utillaje-yo',me.nombre);$('#who').textContent=me.nombre};
+    }
+    await db.cargar();$('#nav').hidden=false;$('#who').textContent=me.nombre+(modo==='supabase'?' · '+me.rol:'');vista();
+  }catch(err){$('#app').innerHTML=`<div class="card"><h2>No se pudo conectar</h2><p class="mute">${e(err.message||err)}</p><button class="btn" id="vp">Volver a modo prueba</button></div>`;$('#vp').onclick=()=>{ls.set('utillaje-conexion',null);location.reload()}}
+}
+arrancar();
+}
+</script>
+</body>
+</html>
