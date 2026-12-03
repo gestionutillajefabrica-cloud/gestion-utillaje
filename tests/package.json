@@ -2,6 +2,12 @@
   "name": "pruebas-gestion-utillaje",
   "private": true,
   "description": "Pruebas automáticas de la app de utillaje (se ejecutan en GitHub Actions antes de publicar)",
-  "scripts": { "test": "playwright test" },
-  "devDependencies": { "@playwright/test": "1.64.0" }
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.0",
+    "qrcode-generator": "1.4.4",
+    "jsqr": "1.4.0"
+  }
 }

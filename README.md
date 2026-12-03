@@ -12,6 +12,7 @@ App para que los gestores de la fábrica tengan controlado todo el utillaje (mol
 | `schema.sql` | Crea las tablas base (utillaje, ubicaciones, incidencias, tablón) y sus reglas de seguridad. Se ejecuta una vez en Supabase → SQL Editor. |
 | `schema_v2.sql` | Ampliación: Relevo de turno, Almacén de material y Pedidos. Se ejecuta una vez, después de `schema.sql`. |
 | `schema_v3.sql` | Ampliación: Planificación de cambios y Checklist de montaje. Se ejecuta una vez, después de `schema_v2.sql`. |
+| `schema_v4.sql` | Ampliación: rol Técnico, estado «Preparado», fotos de utillaje (Storage). Se ejecuta una vez, después de `schema_v3.sql`. |
 | `tests/` | Pruebas automáticas: GitHub las pasa antes de publicar cada cambio. |
 | `README.md` | Este documento. |
 
@@ -29,6 +30,7 @@ App para que los gestores de la fábrica tengan controlado todo el utillaje (mol
 - **Relevo:** cada gestor deja su parte al acabar el turno (mañana 6–14, tarde 14–22, noche 22–6). La app añade sola lo que pasó en ese turno y el siguiente gestor lo marca como leído.
 - **Planta:** cada nave como un plano: qué hay montado en cada máquina y qué hay en cada almacén.
 - **Cambios:** planificación de cambios de utillaje por máquina. Al hacerlo: Empezar → checklist → Terminar (registra los movimientos y el tiempo).
+- **QR de almacenes:** Ajustes → Imprimir etiquetas QR. Al escanear una con el móvil se abre la app en ese almacén: se elige el utillaje y se lleva a una máquina (montar ahora o dejar preparado). Para devolverlo, «Llevar a almacén» y escanear el QR del almacén.
 - **Utillaje:** ficha de cada utillaje con historial, incidencias y material usado.
 - **Incidencias:** problemas de montaje y su solución. Al cerrarla se puede descontar el material usado.
 - **Almacén:** repuestos (racores, tornillos, juntas…) con stock y mínimo. El stock lo calcula la base de datos a partir de las entradas y salidas.
@@ -38,7 +40,8 @@ App para que los gestores de la fábrica tengan controlado todo el utillaje (mol
 ## Roles
 
 - **Admin:** configura tipos, campos, ubicaciones y roles; puede borrar utillaje.
-- **Gestor:** da de alta y mueve utillaje, apunta incidencias y escribe en el tablón.
+- **Gestor:** da de alta y mueve utillaje, planifica cambios, relevos, almacén y pedidos.
+- **Técnico** (por defecto al registrarse): traslada, monta y desmonta, checklist, incidencias y sacar material. No ve Ajustes, Pedidos ni Relevo.
 
 Para hacer admin a alguien la primera vez (Supabase → SQL Editor):
 
