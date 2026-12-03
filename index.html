@@ -583,7 +583,7 @@ function ajustes(){
   <div class="two">
     <section class="card"><h2 class="h2">Tipos de utillaje y sus campos</h2>
       ${S.tipos.map(t=>`<div class="sec" style="margin-top:10px;padding-bottom:10px;border-bottom:1px solid var(--line)"><div class="row"><b style="margin-right:auto">${e(t.nombre)}</b>${adm?`<button class="btn s" data-chkt="${e(t.id)}">Checklist (${(Array.isArray(t.checklist)?t.checklist:[]).length})</button><button class="btn s" data-campo="${e(t.id)}">+ Campo</button><button class="btn s d" data-bt="${e(t.id)}">Quitar tipo</button>`:''}</div>
-        <div class="row sm" style="margin-top:6px">${(t.campos||[]).map((c,i)=>`<span class="chip" style="color:var(--mute)">${e(c.etiqueta)} · ${e(c.tipo)}${c.opciones?': '+e(c.opciones.join(', ')):''}${adm?` <a href="#" data-qc="${e(t.id)}" data-qi="${i}" aria-label="Quitar campo">✕</a>`:''}</span>`).join('')||'<span class="mute">Sin campos propios</span>'}</div></div>`).join('')}
+        <div class="row sm" style="margin-top:6px">${(t.campos||[]).map((c,i)=>`<span class="chip" style="color:var(--mute);white-space:normal">${e(c.etiqueta)} · ${e(c.tipo)}${c.opciones?': '+e(c.opciones.join(', ')):''}${adm?` <a href="#" data-qc="${e(t.id)}" data-qi="${i}" aria-label="Quitar campo">✕</a>`:''}</span>`).join('')||'<span class="mute">Sin campos propios</span>'}</div></div>`).join('')}
       ${adm?`<form id="ft" class="row" style="margin-top:12px"><input id="nt" placeholder="Nuevo tipo (ej. Matrices)" required style="flex:1 1 200px"><button class="btn p">Añadir tipo</button></form>`:''}
     </section>
     <section class="card"><h2 class="h2">Ubicaciones</h2>
