@@ -53,7 +53,7 @@ label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:10px
 .brand{font-weight:700;font-size:18px;display:flex;gap:8px;align-items:center}
 .brand svg{width:26px;height:26px}
 .who{margin-left:auto;font-size:13px;color:var(--mute)}
-nav{display:flex;gap:2px;overflow-x:auto;width:100%}
+nav[hidden]{display:none!important}nav{display:flex;gap:2px;overflow-x:auto;width:100%}
 nav a{padding:10px 12px;color:var(--mute);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
 nav a.on{color:var(--acc);border-color:var(--acc)}
 .banner{background:var(--acc2);color:var(--ink);font-size:13px;padding:7px max(3vw,14px);text-align:center}
@@ -96,7 +96,7 @@ nav a.on{color:var(--acc);border-color:var(--acc)}
 <div class="ov" id="ov" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
 {
 /* ================= CONFIGURACIÓN =================
@@ -402,6 +402,16 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#ov').hidden)
 addEventListener('hashchange',()=>{$('#ov').hidden=true;vista()});
 
 /* ---------- Entrada (login) para modo Supabase ---------- */
+const traduce=m=>{m=String(m||'');
+  if(/Invalid login credentials/i.test(m))return 'Email o contraseña incorrectos. Si te acabas de registrar, puede que la cuenta esté esperando la confirmación del correo.';
+  if(/Email not confirmed/i.test(m))return 'Tu cuenta aún no está confirmada: pulsa el enlace del correo de Supabase.';
+  if(/already registered|already exists/i.test(m))return 'Ese email ya está registrado: usa Entrar.';
+  if(/Password should be/i.test(m))return 'La contraseña debe tener al menos 6 caracteres.';
+  if(/invalid.*email|Unable to validate email/i.test(m))return 'Ese email no es válido (revisa que no tenga tildes ni espacios).';
+  if(/Invalid API key|No API key|JWT/i.test(m))return 'La clave de Supabase de la app no es válida. Revisa CONFIG en index.html. ('+m+')';
+  if(/Failed to fetch|NetworkError/i.test(m))return 'No se puede conectar con Supabase. Revisa la URL de CONFIG y tu conexión.';
+  if(/relation .* does not exist|Could not find the table/i.test(m))return 'Faltan las tablas: ejecuta schema.sql en Supabase → SQL Editor. ('+m+')';
+  return m};
 function login(err){
   $('#nav').hidden=true;
   $('#app').innerHTML=`<form id="fl" class="card" style="max-width:420px;margin:40px auto"><h1 style="font-size:24px">Entrar</h1><p class="mute sm">Acceso para gestores.</p>
@@ -411,9 +421,9 @@ function login(err){
     <div class="row" style="margin-top:14px"><button class="btn p" id="be">Entrar</button><button type="button" class="btn" id="br">Soy nuevo: registrarme</button></div></form>`;
   let reg=false;
   $('#br').onclick=()=>{reg=!reg;$('#nn').hidden=!reg;$('#ln').required=reg;$('#be').textContent=reg?'Crear cuenta':'Entrar';$('#br').textContent=reg?'Ya tengo cuenta':'Soy nuevo: registrarme'};
-  $('#fl').onsubmit=async ev=>{ev.preventDefault();const em=$('#le').value,pw=$('#lp').value;
+  $('#fl').onsubmit=async ev=>{ev.preventDefault();const em=$('#le').value.trim().toLowerCase(),pw=$('#lp').value;
     const r=reg?await sb.auth.signUp({email:em,password:pw}):await sb.auth.signInWithPassword({email:em,password:pw});
-    if(r.error)return login(r.error.message);
+    if(r.error)return login(traduce(r.error.message));
     if(reg){if(!r.data.session)return login('Revisa tu email para confirmar la cuenta y luego entra.');ls.set('utillaje-nombre',$('#ln').value.trim())}
     arrancar()};
 }
@@ -438,7 +448,7 @@ async function arrancar(){
       $('#yo').onchange=ev=>{me.nombre=ev.target.value;ls.set('utillaje-yo',me.nombre);$('#who').textContent=me.nombre};
     }
     await db.cargar();$('#nav').hidden=false;$('#who').textContent=me.nombre+(modo==='supabase'?' · '+me.rol:'');vista();
-  }catch(err){$('#app').innerHTML=`<div class="card"><h2>No se pudo conectar</h2><p class="mute">${e(err.message||err)}</p><button class="btn" id="vp">Volver a modo prueba</button></div>`;$('#vp').onclick=()=>{ls.set('utillaje-conexion',null);location.reload()}}
+  }catch(err){$('#app').innerHTML=`<div class="card"><h2>No se pudo entrar</h2><p class="mute">${e(traduce(err.message||err))}</p><button class="btn" id="vp">Volver a la pantalla de entrada</button></div>`;$('#vp').onclick=async()=>{try{await sb?.auth.signOut()}catch{}ls.set('utillaje-conexion',null);location.reload()}}
 }
 arrancar();
 }
