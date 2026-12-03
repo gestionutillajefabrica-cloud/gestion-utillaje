@@ -263,6 +263,8 @@ function semilla(){
   const rl=[{id:uid(),fecha:fy,turno:'Tarde',usuario:'Juanma',incidencias:'MO-115 al taller por rebaba en la partición.\nF22 parada 40 min en el cambio.',pendientes:'Revisar si hay inserto de repuesto para MO-115.',avisos:'La grúa de la célula 1 hace ruido al subir.',leidos:[],creado:d(16)},
     {id:uid(),fecha:fy,turno:'Mañana',usuario:'Beatriz',incidencias:'Sin incidencias graves.',pendientes:'',avisos:'Mañana cambio de referencia en F22.',leidos:[{nombre:'Juanma',fecha:d(23)},{nombre:'Cristian',fecha:d(22)}],creado:d(24)}];
   const pd=[{id:uid(),articulo_id:ar[1].id,descripcion:ar[1].nombre,cantidad:20,estado:'pendiente',usuario:'Juanma',fecha:d(6),notas:''}];
+  t[0].monta_en=['Inyectora'];t[1].monta_en=['Centro de mecanizado'];t[2].monta_en=['Centro de mecanizado'];
+  [f21,f22,f61].forEach(x=>x.categoria='Inyectora');[m3,m4].forEach(x=>x.categoria='Centro de mecanizado');[ea,eb].forEach(x=>x.categoria='Estantería de moldes');
   t[0].checklist=['Refrigeración conectada y sin fugas','Expulsores y recuperación funcionan','Bridas y amarres apretados','Superficies de partición limpias','Primeras piezas revisadas y correctas'];t[1].checklist=['Útil limpio y sin virutas','Amarres apretados al par','Cero de pieza comprobado'];t[2].checklist=[];
   const ma=new Date();ma.setDate(ma.getDate()+1);ma.setHours(6,0,0,0);const hy=new Date();hy.setHours(hy.getHours()+2,0,0,0);
   const camb=[{id:uid(),fecha_prevista:hy.toISOString(),maquina_id:f21.id,sale_id:ut[0].id,entra_id:ut[1].id,destino_sale_id:ea.id,notas:'Preparar 2 juntas JT-20 y revisar racores.',estado:'previsto',creado_por:'Beatriz',creado:d(5)},
@@ -300,7 +302,12 @@ const ruta=id=>{const p=[];let u=byId('ubicaciones',id),g=0;while(u&&g++<10){p.u
 const chip=s=>`<span class="chip e-${e(s)}">${e(ESTADOS[s]||(s==='abierta'?'Abierta':s==='cerrada'?'Resuelta':s))}</span>`;
 const ultMov=id=>S.movimientos.filter(m=>m.utillaje_id===id).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
 const esAdmin=()=>me?.rol==='admin';
-const opcUb=(clases,sel)=>S.ubicaciones.filter(u=>!clases||clases.includes(u.clase)).map(u=>({id:u.id,t:ruta(u.id)})).sort((a,b)=>a.t.localeCompare(b.t)).map(u=>`<option value="${e(u.id)}" ${u.id===sel?'selected':''}>${e(u.t)}</option>`).join('');
+const opcUb=(clases,sel,filtro)=>S.ubicaciones.filter(u=>(!clases||clases.includes(u.clase))&&(!filtro||filtro(u))).map(u=>({id:u.id,t:ruta(u.id)+(u.categoria?' ('+u.categoria+')':'')})).sort((a,b)=>a.t.localeCompare(b.t,'es',{numeric:true})).map(u=>`<option value="${e(u.id)}" ${u.id===sel?'selected':''}>${e(u.t)}</option>`).join('');
+/* Categorías: cada ubicación puede tener una (Inyectora, Centro de mecanizado…) y cada tipo de utillaje dice en cuáles se monta */
+const categorias=clase=>[...new Set(S.ubicaciones.filter(u=>!clase||u.clase===clase).map(u=>u.categoria).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+const montaEn=uid=>{const t=byId('tipos',byId('utillajes',uid)?.tipo_id);return Array.isArray(t?.monta_en)?t.monta_en:[]};
+const compatible=(uid,m)=>{const l=montaEn(uid);return !l.length||l.includes(m?.categoria)};
+const dlCats=(id,clase)=>`<datalist id="${id}">${categorias(clase).map(c=>`<option value="${e(c)}">`).join('')}</datalist>`;
 const ACC={montado:'montar',almacenado:'almacenar',reparacion:'reparacion',baja:'baja',alta:'alta'};
 const txtAcc=m=>({preparado:'Preparado junto a',montado:'Montado en',almacenado:'Almacenado en',reparacion:'Enviado a',baja:'Dado de baja',alta:'Dado de alta en'}[m.accion]||m.accion);
 
@@ -455,16 +462,20 @@ function planta(){
   const ut=id=>S.utillajes.filter(u=>u.ubicacion_id===id&&u.estado!=='baja');
   const tag=u=>`<span class="tag e-${e(u.estado)}" data-u="${e(u.id)}" title="${e(u.nombre)}">${e(u.codigo)}</span>`;
   const blk=u=>{const h=hijos(u.id),x=ut(u.id),na=S.articulos.filter(a=>a.ubicacion_id===u.id).length;
+    if(filtroPl&&u.clase==='maquina'&&u.categoria!==filtroPl)return '';
     const pc=S.cambios.filter(c=>c.maquina_id===u.id&&['previsto','en_curso'].includes(c.estado)).length;
-    return `<div class="blk ${e(u.clase)}"><h4><span><a href="#lugar-${e(u.id)}">${e(u.nombre)}</a>${pc?` <a href="#cambios" class="sm">· ${pc} cambio${pc>1?'s':''}</a>`:''}</span><span class="sm mute">${u.clase==='maquina'?(x.some(t=>t.estado==='montado')?'en uso':x.some(t=>t.estado==='preparado')?'preparado':'libre'):u.clase==='almacen'?'almacén':''}</span></h4>
+    return `<div class="blk ${e(u.clase)}"><h4><span><a href="#lugar-${e(u.id)}">${e(u.nombre)}</a>${pc?` <a href="#cambios" class="sm">· ${pc} cambio${pc>1?'s':''}</a>`:''}</span><span class="sm mute">${u.clase==='maquina'?(x.some(t=>t.estado==='montado')?'en uso':x.some(t=>t.estado==='preparado')?'preparado':'libre'):e(u.categoria||(u.clase==='almacen'?'almacén':''))}</span></h4>${u.clase==='maquina'&&u.categoria?`<div class="sm mute" style="margin:-4px 0 4px">${e(u.categoria)}</div>`:''}
       ${x.map(tag).join('')}${na?`<div class="sm mute">${na} artículo${na>1?'s':''} de repuesto</div>`:''}${!x.length&&!h.length&&!na?'<span class="sm mute">Vacío</span>':''}${h.length?`<div class="pl">${h.map(blk).join('')}</div>`:''}</div>`};
   const top=hijos(null),sin=S.utillajes.filter(u=>!u.ubicacion_id&&u.estado!=='baja');
   $('#app').innerHTML=`<div class="row pgh"><h1 class="pt">Planta</h1>
     <span class="sm"><span class="chip e-montado">Montado</span> <span class="chip e-almacenado">Almacenado</span> <span class="chip e-preparado">Preparado</span> <span class="chip e-reparacion">Reparación</span></span></div>
     <p class="mute sm" style="margin-top:0">Toca un código para abrir su ficha. Las naves, células, máquinas y almacenes se crean en Ajustes.</p>
+    ${categorias('maquina').length?`<div class="row" style="margin-bottom:12px" id="fpl"><span class="sm mute">Máquinas:</span>${['',...categorias('maquina')].map(c=>`<button class="btn s${c===filtroPl?' p':''}" data-fpl="${e(c)}">${e(c||'Todas')}</button>`).join('')}</div>`:''}
     ${top.map(u=>`<section class="card" style="margin-bottom:14px"><h2 class="h2">${e(u.nombre)}</h2>${ut(u.id).map(tag).join('')}<div class="pl">${hijos(u.id).map(blk).join('')||'<span class="sm mute">Sin ubicaciones dentro</span>'}</div></section>`).join('')||'<p class="card mute">Aún no hay ubicaciones. Créalas en Ajustes → Ubicaciones.</p>'}
     ${sin.length?`<section class="card"><h2 class="h2">Sin ubicación</h2>${sin.map(tag).join('')}</section>`:''}`;
+  $('#app').querySelectorAll('[data-fpl]').forEach(b=>b.onclick=()=>{filtroPl=b.dataset.fpl;planta()});
 }
+let filtroPl='';
 
 /* ---- Almacén ---- */
 let filtroA={q:'',cat:'',bajo:false};
@@ -634,7 +645,8 @@ function formCambio(id,maq){const c=id?byId('cambios',id):null,m0=c?.maquina_id|
     <div id="cinfo" class="sm"></div>
     <label for="cn">Notas: material a preparar, avisos…</label><textarea id="cn" placeholder="Ej. Preparar 2 juntas JT-32 y el racor de 3/8&quot;">${e(c?.notas)}</textarea>
     <div class="row" style="margin-top:14px"><button class="btn p">Guardar</button></div></form>`);
-  const upd=()=>{const mid=$('#cm').value,mo=mid&&montadoEn(mid),sel=c?.sale_id??mo?.id;
+  const upd=()=>{const mid=$('#cm').value,mo=mid&&montadoEn(mid),sel=c?.sale_id??mo?.id,mq=byId('ubicaciones',mid),ent=$('#ce').value;
+    $('#ce').innerHTML=`<option value="">Elige utillaje…</option>`+S.utillajes.filter(u=>u.estado!=='baja'&&(!mq||compatible(u.id,mq)||u.id===ent)).sort((a,b)=>a.codigo.localeCompare(b.codigo,'es',{numeric:true})).map(u=>`<option value="${e(u.id)}" ${u.id===ent?'selected':''}>${e(u.codigo+' · '+u.nombre)} — ${e(ESTADOS[u.estado])}</option>`).join('');
     $('#cs').innerHTML=`<option value="">— Nada / máquina libre —</option>${opU(sel)}`;if(!c&&mo)$('#cs').value=mo.id;
     const n=byId('utillajes',$('#ce').value),chk=n?chkDe(n.id):[],inc=n?S.incidencias.filter(i=>i.utillaje_id===n.id&&i.estado==='abierta'):[];
     $('#cinfo').innerHTML=(n?`<p class="mute" style="margin:6px 0">${e(n.codigo)} está ahora en ${e(ruta(n.ubicacion_id))}. ${chk.length?`Tendrá checklist de ${chk.length} puntos.`:'Su tipo no tiene checklist.'}</p>`:'')+(inc.length?`<p class="e-abierta" style="margin:6px 0">Tiene ${inc.length} incidencia(s) abierta(s): ${inc.map(i=>e(i.titulo)).join(', ')}</p>`:'')};
@@ -736,12 +748,12 @@ function lugar(id){const u=byId('ubicaciones',id);
 /* ---- Llevar a máquina: montar ahora o dejar preparado ---- */
 function formLlevar(uid,maq){const u=byId('utillajes',uid),chk=chkDe(uid);
   const plan=S.cambios.filter(c=>c.entra_id===uid&&['previsto','en_curso'].includes(c.estado)).map(c=>c.maquina_id);
-  const maqs=S.ubicaciones.filter(x=>x.clase==='maquina'),grupo={};
-  maqs.forEach(m=>{const n=plan.includes(m.id)?'Con cambio planificado para '+u.codigo:(naveDe(m.id)?.nombre||'Otras');(grupo[n]=grupo[n]||[]).push(m)});
-  const orden=Object.keys(grupo).sort((a,b)=>(b.startsWith('Con')-a.startsWith('Con'))||a.localeCompare(b,'es',{numeric:true}));
-  const sel=maq||plan[0]||'';
+  const sel=maq||plan[0]||'',me_=montaEn(uid);
+  const opciones=todas=>{const grupo={};S.ubicaciones.filter(x=>x.clase==='maquina'&&(todas||compatible(uid,x)||x.id===sel)).forEach(m=>{const n=plan.includes(m.id)?'Con cambio planificado para '+u.codigo:[naveDe(m.id)?.nombre||'Otras',m.categoria].filter(Boolean).join(' · ');(grupo[n]=grupo[n]||[]).push(m)});
+    return `<option value="">Elige la máquina…</option>`+Object.keys(grupo).sort((a,b)=>(b.startsWith('Con')-a.startsWith('Con'))||a.localeCompare(b,'es',{numeric:true})).map(g=>`<optgroup label="${e(g)}">${grupo[g].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true})).map(m=>`<option value="${e(m.id)}" ${m.id===sel?'selected':''}>${e(m.nombre)}${montadoEn(m.id)?' — montado: '+e(montadoEn(m.id).codigo):' — libre'}</option>`).join('')}</optgroup>`).join('')};
   abrir(cab('Llevar '+e(u.codigo)+' a máquina',e(u.nombre)+' · ahora en '+e(ruta(u.ubicacion_id)))+`<form id="f" class="card">
-    <label for="lm">Máquina</label><select id="lm" required><option value="">Elige la máquina…</option>${orden.map(g=>`<optgroup label="${e(g)}">${grupo[g].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true})).map(m=>`<option value="${e(m.id)}" ${m.id===sel?'selected':''}>${e(m.nombre)}${montadoEn(m.id)?' — montado: '+e(montadoEn(m.id).codigo):' — libre'}</option>`).join('')}</optgroup>`).join('')}</select>
+    <label for="lm">Máquina${me_.length?` <span class="mute">(${e(me_.join(', '))})</span>`:''}</label><select id="lm" required>${opciones(false)}</select>
+    ${me_.length?`<label class="row" style="margin:6px 0 0;font-weight:500;font-size:14px"><input type="checkbox" id="lt" style="width:18px;height:18px;min-height:0"> Ver también otras máquinas</label>`:''}
     <label>¿Qué haces?</label><div class="row"><label class="seg"><input type="radio" name="lq" value="montado" ${u.estado==='preparado'?'checked':''}> Montar ahora</label><label class="seg"><input type="radio" name="lq" value="preparado" ${u.estado==='preparado'?'':'checked'}> Dejar preparado junto a la máquina</label></div>
     <div id="lold"></div><div id="lchk"></div>
     <label for="ln">Notas</label><input id="ln" placeholder="Opcional">
@@ -750,6 +762,7 @@ function formLlevar(uid,maq){const u=byId('utillajes',uid),chk=chkDe(uid);
     $('#lold').innerHTML=q==='montado'&&old&&old.id!==uid?`<label for="lo">En ${e(byId('ubicaciones',m).nombre)} está montado ${e(old.codigo)}. ¿Dónde lo llevas?</label><select id="lo" required><option value="">Elige el almacén…</option>${opcUb(['almacen','otro'])}</select>`:'';
     $('#lchk').innerHTML=q==='montado'?checklistHTML(chk,'l'):'';engancharChecklist('l')};
   pinta();$('#lm').onchange=pinta;document.querySelectorAll('input[name=lq]').forEach(r=>r.onchange=pinta);
+  $('#lt')?.addEventListener('change',ev=>{const v=$('#lm').value;$('#lm').innerHTML=opciones(ev.target.checked);$('#lm').value=v;pinta()});
   $('#f').onsubmit=ev=>{ev.preventDefault();const m=$('#lm').value,q=document.querySelector('input[name=lq]:checked').value,old=q==='montado'&&montadoEn(m),nt=$('#ln').value.trim();
     if(!m)return toast('Elige la máquina');const res=q==='montado'?leerChecklist(chk,'l'):null;
     if(q==='montado'&&chk.length&&!res)return toast('Marca todos los puntos de la checklist (Bien o Mal)');
@@ -827,21 +840,23 @@ const conFotos=(o,f)=>f.length?{...o,fotos:f}:o;
 /* ---------- Ajustes: aquí se "configura" la app sin programar ---------- */
 function ajustes(){
   const adm=esAdmin();
-  const arbol=(padre,n)=>S.ubicaciones.filter(u=>(u.padre_id||null)===padre).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true})).map(u=>`<li style="padding-left:${n*18}px;flex-wrap:nowrap" class="row">${adm?`<input type="checkbox" data-mu="${e(u.id)}" aria-label="Marcar ${e(u.nombre)}" style="width:20px;height:20px;min-height:0;flex:none">`:''}<span style="margin-right:auto;flex:1">${n?'└ ':''}${e(u.nombre)} <span class="sm mute">${e(CLASES[u.clase].split(' (')[0])}</span></span>${adm?`<button class="btn s" data-eu="${e(u.id)}">Editar</button>`:''}</li>`+arbol(u.id,n+1)).join('');
+  const arbol=(padre,n)=>S.ubicaciones.filter(u=>(u.padre_id||null)===padre).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true})).map(u=>`<li style="padding-left:${n*18}px;flex-wrap:nowrap" class="row">${adm?`<input type="checkbox" data-mu="${e(u.id)}" aria-label="Marcar ${e(u.nombre)}" style="width:20px;height:20px;min-height:0;flex:none">`:''}<span style="margin-right:auto;flex:1">${n?'└ ':''}${e(u.nombre)} <span class="sm mute">${e(u.categoria||CLASES[u.clase].split(' (')[0])}</span></span>${adm?`<button class="btn s" data-eu="${e(u.id)}">Editar</button>`:''}</li>`+arbol(u.id,n+1)).join('');
   $('#app').innerHTML=`<h1 style="margin-bottom:4px">Ajustes</h1>
   <p class="mute" style="margin-top:0">Aquí se adapta la app a cada departamento: tipos de utillaje, sus campos y los sitios. Sin tocar código.${adm?'':' Solo el administrador puede cambiarlos.'}</p>
   <div class="two">
     <section class="card"><h2 class="h2">Tipos de utillaje y sus campos</h2>
-      ${S.tipos.map(t=>`<div class="sec" style="margin-top:10px;padding-bottom:10px;border-bottom:1px solid var(--line)"><div class="row"><b style="margin-right:auto">${e(t.nombre)}</b>${adm?`<button class="btn s" data-chkt="${e(t.id)}">Checklist (${(Array.isArray(t.checklist)?t.checklist:[]).length})</button><button class="btn s" data-campo="${e(t.id)}">+ Campo</button><button class="btn s d" data-bt="${e(t.id)}">Quitar tipo</button>`:''}</div>
+      ${S.tipos.map(t=>`<div class="sec" style="margin-top:10px;padding-bottom:10px;border-bottom:1px solid var(--line)"><div class="row"><b style="margin-right:auto">${e(t.nombre)}</b>${adm?`<button class="btn s" data-mte="${e(t.id)}">Se monta en${(Array.isArray(t.monta_en)&&t.monta_en.length)?': '+e(t.monta_en.join(', ')):'…'}</button><button class="btn s" data-chkt="${e(t.id)}">Checklist (${(Array.isArray(t.checklist)?t.checklist:[]).length})</button><button class="btn s" data-campo="${e(t.id)}">+ Campo</button><button class="btn s d" data-bt="${e(t.id)}">Quitar tipo</button>`:''}</div>
         <div class="row sm" style="margin-top:6px">${(t.campos||[]).map((c,i)=>`<span class="chip" style="color:var(--mute);white-space:normal">${e(c.etiqueta)} · ${e(c.tipo)}${c.opciones?': '+e(c.opciones.join(', ')):''}${adm?` <a href="#" data-qc="${e(t.id)}" data-qi="${i}" aria-label="Quitar campo">✕</a>`:''}</span>`).join('')||'<span class="mute">Sin campos propios</span>'}</div></div>`).join('')}
       ${adm?`<form id="ft" class="row" style="margin-top:12px"><input id="nt" placeholder="Nuevo tipo (ej. Matrices)" required style="flex:1 1 200px"><button class="btn p">Añadir tipo</button></form>`:''}
     </section>
     <section class="card"><h2 class="h2">Ubicaciones</h2>
-      ${adm?`<div class="row msg" id="mvbar" style="margin:0 0 8px"><span class="sm" id="mvn" style="margin-right:auto">Marca varias para moverlas de golpe</span><select id="mvd" style="flex:1 1 170px"><option value="">Mover las marcadas a…</option><option value="__raiz">(Fuera de todo, nivel principal)</option>${opcUb()}</select><button type="button" class="btn s p" id="mvok">Mover</button></div>`:''}
+      ${adm?`<div class="row msg" id="mvbar" style="margin:0 0 8px"><span class="sm" id="mvn" style="margin-right:auto">Marca varias para moverlas de golpe</span><select id="mvd" style="flex:1 1 170px"><option value="">Mover las marcadas a…</option><option value="__raiz">(Fuera de todo, nivel principal)</option>${opcUb()}</select><button type="button" class="btn s p" id="mvok">Mover</button>
+        <input id="ctg" list="dlc" placeholder="o ponles categoría…" style="flex:1 1 170px">${dlCats('dlc')}<button type="button" class="btn s" id="ctok">Poner categoría</button></div>`:''}
       <ul class="feed">${arbol(null,0)}</ul>
       ${adm?`<form id="fu" style="margin-top:10px"><label for="un">Nueva ubicación</label><input id="un" placeholder="Ej. F25, Estantería C, Célula 2" required>
       <div class="row" style="margin-top:8px"><select id="uc" style="flex:1 1 180px">${Object.entries(CLASES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
-      <select id="up" style="flex:1 1 180px"><option value="">Dentro de: (ninguna)</option>${opcUb()}</select><button class="btn p">Añadir</button></div></form>`:''}
+      <select id="up" style="flex:1 1 180px"><option value="">Dentro de: (ninguna)</option>${opcUb()}</select></div>
+      <div class="row" style="margin-top:8px"><input id="ucat" list="dlc2" placeholder="Categoría (opcional): Inyectora, Centro de mecanizado…" style="flex:1 1 220px">${dlCats('dlc2')}<button class="btn p">Añadir</button></div></form>`:''}
     </section>
   </div>
   <div class="two">
@@ -856,9 +871,12 @@ function ajustes(){
   </div>`;
   const A=$('#app');
   A.querySelector('#ft')?.addEventListener('submit',ev=>{ev.preventDefault();intenta(async()=>{await db.ins('tipos',{nombre:$('#nt').value.trim(),campos:[]});ajustes()})});
-  A.querySelector('#fu')?.addEventListener('submit',ev=>{ev.preventDefault();intenta(async()=>{await db.ins('ubicaciones',{nombre:$('#un').value.trim(),clase:$('#uc').value,padre_id:$('#up').value||null});ajustes()})});
+  A.querySelector('#fu')?.addEventListener('submit',ev=>{ev.preventDefault();intenta(async()=>{const cat=$('#ucat').value.trim();await db.ins('ubicaciones',{nombre:$('#un').value.trim(),clase:$('#uc').value,padre_id:$('#up').value||null,...(cat?{categoria:cat}:{})});ajustes()})});
   A.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{if(S.utillajes.some(u=>u.tipo_id===b.dataset.bt))return toast('Hay utillaje de este tipo: cámbialo antes');intenta(async()=>{await db.del('tipos',b.dataset.bt);ajustes()})});
   A.querySelectorAll('[data-eu]').forEach(b=>b.onclick=()=>formUbic(b.dataset.eu));
+  A.querySelector('#ctok')?.addEventListener('click',()=>{const ids=[...A.querySelectorAll('[data-mu]:checked')].map(c=>c.dataset.mu),c=$('#ctg').value.trim();if(!ids.length)return toast('Marca primero las ubicaciones');
+    intenta(async()=>{for(const id of ids)await db.upd('ubicaciones',id,{categoria:c||null});ajustes();toast(c?`Categoría «${c}» puesta a ${ids.length}`:'Categoría quitada')})});
+  A.querySelectorAll('[data-mte]').forEach(b=>b.onclick=()=>formMontaEn(b.dataset.mte));
   const marcadas=()=>[...A.querySelectorAll('[data-mu]:checked')].map(c=>c.dataset.mu);
   A.querySelectorAll('[data-mu]').forEach(c=>c.onchange=()=>{const n=marcadas().length;$('#mvn').textContent=n?`${n} marcada${n>1?'s':''}`:'Marca varias para moverlas de golpe'});
   A.querySelector('#mvok')?.addEventListener('click',()=>{const ids=marcadas(),d=$('#mvd').value;if(!ids.length)return toast('Marca primero las ubicaciones que quieres mover');if(!d)return toast('Elige a dónde moverlas');
@@ -941,7 +959,7 @@ function formMover(id){
       <label for="ps">Cómo se solucionó (vacío si sigue pendiente)</label><textarea id="ps"></textarea></div>
     <div class="row" style="margin-top:14px"><button class="btn p">Guardar cambio</button></div></form>`);
   const chk=chkDe(id);
-  const dest=()=>{const a=$('#ac').value,cl={montado:['maquina'],preparado:['maquina'],almacenado:['almacen'],reparacion:null,baja:[]}[a];$('#dd').hidden=a==='baja';$('#de').innerHTML=opcUb(cl);$('#mchk').innerHTML=a==='montado'?checklistHTML(chk,'m'):'';engancharChecklist('m')};
+  const dest=()=>{const a=$('#ac').value,cl={montado:['maquina'],preparado:['maquina'],almacenado:['almacen'],reparacion:null,baja:[]}[a];$('#dd').hidden=a==='baja';$('#de').innerHTML=opcUb(cl,null,['montado','preparado'].includes(a)?m=>compatible(id,m):null);$('#mchk').innerHTML=a==='montado'?checklistHTML(chk,'m'):'';engancharChecklist('m')};
   dest();$('#ac').onchange=dest;$('#pb').onchange=ev=>$('#pp').hidden=!ev.target.checked;
   $('#f').onsubmit=ev=>{ev.preventDefault();const a=$('#ac').value,h=a==='baja'?null:$('#de').value||null;if(a!=='baja'&&!h)return toast('Elige dónde (créalo en Ajustes si falta)');
     if($('#pb').checked&&!$('#pt').value.trim())return toast('Pon un resumen del problema');
@@ -986,13 +1004,20 @@ function formUbic(id){const u=byId('ubicaciones',id),no=desc(id);
   abrir(cab('Editar ubicación',e(ruta(id)))+`<form id="f" class="card">
     <label for="un2">Nombre</label><input id="un2" required value="${e(u.nombre)}">
     <label for="uc2">Tipo</label><select id="uc2">${Object.entries(CLASES).map(([k,v])=>`<option value="${k}" ${k===u.clase?'selected':''}>${v}</option>`).join('')}</select>
+    <label for="ucat2">Categoría</label><input id="ucat2" list="dlc3" value="${e(u.categoria)}" placeholder="Inyectora, Centro de mecanizado, Estantería…">${dlCats('dlc3')}
     <label for="up2">Dentro de</label><select id="up2"><option value="">(Ninguna: nivel principal)</option>${S.ubicaciones.filter(x=>!no.includes(x.id)).map(x=>({id:x.id,t:ruta(x.id)})).sort((a,b)=>a.t.localeCompare(b.t,'es',{numeric:true})).map(x=>`<option value="${e(x.id)}" ${x.id===u.padre_id?'selected':''}>${e(x.t)}</option>`).join('')}</select>
     <p class="sm mute">Lo que haya dentro (estanterías, máquinas, utillaje) se mueve con ella.</p>
     <div class="row" style="margin-top:10px"><button class="btn p">Guardar</button><button type="button" class="btn d" id="qub" style="margin-left:auto">Quitar ubicación</button></div></form>`);
   $('#qub').onclick=()=>{if(S.utillajes.some(x=>x.ubicacion_id===id)||S.ubicaciones.some(x=>x.padre_id===id)||S.articulos.some(a=>a.ubicacion_id===id))return toast('Tiene utillaje, material o sitios dentro: vacíala antes');
     const b=$('#qub');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Pulsa otra vez para quitar';return}
     intenta(async()=>{await db.del('ubicaciones',id);$('#ov').hidden=true;location.hash='ajustes';vista();toast('Ubicación quitada')})};
-  $('#f').onsubmit=ev=>{ev.preventDefault();intenta(async()=>{await db.upd('ubicaciones',id,{nombre:$('#un2').value.trim(),clase:$('#uc2').value,padre_id:$('#up2').value||null});$('#ov').hidden=true;location.hash='ajustes';vista();toast('Ubicación guardada')})};
+  $('#f').onsubmit=ev=>{ev.preventDefault();intenta(async()=>{const cat=$('#ucat2').value.trim(),o={nombre:$('#un2').value.trim(),clase:$('#uc2').value,padre_id:$('#up2').value||null};if(cat||u.categoria)o.categoria=cat||null;await db.upd('ubicaciones',id,o);$('#ov').hidden=true;location.hash='ajustes';vista();toast('Ubicación guardada')})};
+}
+function formMontaEn(tid){const t=byId('tipos',tid),act=Array.isArray(t.monta_en)?t.monta_en:[],cs=[...new Set([...categorias('maquina'),...act])];
+  abrir(cab('¿Dónde se monta?',e(t.nombre))+`<form id="f" class="card"><p class="sm mute" style="margin-top:0">Al llevar un utillaje de este tipo a máquina o planificar un cambio, solo saldrán las máquinas de estas categorías. Si no marcas ninguna, salen todas.</p>
+    ${cs.map(c=>`<label class="row" style="color:var(--ink);font-size:15px;font-weight:500;margin:8px 0"><input type="checkbox" value="${e(c)}" ${act.includes(c)?'checked':''} style="width:20px;height:20px;min-height:0"> ${e(c)}</label>`).join('')||'<p class="mute sm">Aún no hay categorías de máquina. Ponlas en Ajustes → Ubicaciones (Editar → Categoría).</p>'}
+    <div class="row" style="margin-top:14px"><button class="btn p">Guardar</button></div></form>`);
+  $('#f').onsubmit=ev=>{ev.preventDefault();const l=[...$('#f').querySelectorAll('input[type=checkbox]:checked')].map(c=>c.value);intenta(async()=>{await db.upd('tipos',tid,{monta_en:l});$('#ov').hidden=true;location.hash='ajustes';vista();toast('Guardado')})};
 }
 function formCampo(tid){
   const t=byId('tipos',tid);
@@ -1026,6 +1051,7 @@ const traduce=m=>{m=String(m||'');
   if(/invalid.*email|Unable to validate email/i.test(m))return 'Ese email no es válido (revisa que no tenga tildes ni espacios).';
   if(/Invalid API key|No API key|JWT/i.test(m))return 'La clave de Supabase de la app no es válida. Revisa CONFIG en index.html. ('+m+')';
   if(/Failed to fetch|NetworkError/i.test(m))return 'No se puede conectar con Supabase. Revisa la URL de CONFIG y tu conexión.';
+  if(/categoria|monta_en/i.test(m)&&/column|schema cache/i.test(m))return 'Falta ejecutar schema_v6.sql en Supabase (categorías).';
   if(/fotos/i.test(m)&&/column|schema cache/i.test(m))return 'Falta ejecutar schema_v5.sql en Supabase (fotos en incidencias y relevos).';
   if(/relation .* does not exist|Could not find the table/i.test(m))return 'Faltan las tablas: ejecuta schema.sql en Supabase → SQL Editor. ('+m+')';
   return m};

@@ -48,7 +48,7 @@ test('cambio planificado: empezar, checklist y terminar', async ({ page }) => {
 test('planificar un cambio nuevo', async ({ page }) => {
   const errores = await abrir(page, 'cambios');
   await page.click('#ncam');
-  await page.selectOption('#cm', { label: 'Nave 1 › Célula 1 › F22' });
+  await page.selectOption('#cm', { label: 'Nave 1 › Célula 1 › F22 (Inyectora)' });
   await page.selectOption('#ce', { index: 1 });
   await page.fill('#cn', 'Cambio de prueba');
   await page.click('#f button.p');
@@ -142,7 +142,7 @@ test('ajustes: mover varias ubicaciones de golpe y no dejar meter una dentro de 
   // una nave no puede ir dentro de una de sus máquinas
   await page.goto(page.url().replace(/#.*/, '#ajustes'));
   await page.locator('.feed li', { hasText: /^Nave 1/ }).first().locator('[data-mu]').check();
-  await page.selectOption('#mvd', { label: 'Nave 1 › Célula 1 › F21' });
+  await page.selectOption('#mvd', { label: 'Nave 1 › Célula 1 › F21 (Inyectora)' });
   await page.click('#mvok');
   await expect(page.locator('#toast')).toContainText('dentro de sí misma');
   expect(errores).toEqual([]);

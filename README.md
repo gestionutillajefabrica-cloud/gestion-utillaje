@@ -14,6 +14,7 @@ App para que los gestores de la fábrica tengan controlado todo el utillaje (mol
 | `schema_v3.sql` | Ampliación: Planificación de cambios y Checklist de montaje. Se ejecuta una vez, después de `schema_v2.sql`. |
 | `schema_v4.sql` | Ampliación: rol Técnico, estado «Preparado», fotos de utillaje (Storage). Se ejecuta una vez, después de `schema_v3.sql`. |
 | `schema_v5.sql` | Ampliación: fotos en incidencias y relevos. Se ejecuta una vez, después de `schema_v4.sql`. |
+| `schema_v6.sql` | Ampliación: categorías de ubicaciones (Inyectora, Centro de mecanizado…) y dónde se monta cada tipo de utillaje. Se ejecuta una vez, después de `schema_v5.sql`. |
 | `tests/` | Pruebas automáticas: GitHub las pasa antes de publicar cada cambio. |
 | `README.md` | Este documento. |
 

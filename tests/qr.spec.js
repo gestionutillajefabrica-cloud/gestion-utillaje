@@ -42,7 +42,7 @@ test('montar en máquina ocupada pide dónde llevar el que estaba', async ({ pag
   // sin elegir dónde va el que estaba montado, no se guarda
   await expect(page.locator('#lo')).toBeVisible();
   expect(await page.$eval('#lo', s => s.validity.valid)).toBe(false);
-  await page.selectOption('#lo', { label: 'Almacén de moldes › Estantería B' });
+  await page.selectOption('#lo', { label: 'Almacén de moldes › Estantería B (Estantería de moldes)' });
   await page.click('#f button.p');
   await expect(page.locator('#lis')).toContainText('UM-09');
   await expect(page.locator('#lis')).not.toContainText('UM-07');
@@ -53,7 +53,7 @@ test('desmontar y devolver a un almacén eligiéndolo de la lista', async ({ pag
   const errores = await abrir(page, 'planta');
   await irALugar(page, 'F21');
   await page.locator('.itm', { hasText: 'MO-101' }).locator('[data-dev]').click();
-  await page.selectOption('#da', { label: 'Almacén de moldes › Estantería A' });
+  await page.selectOption('#da', { label: 'Almacén de moldes › Estantería A (Estantería de moldes)' });
   await page.click('#dok');
   await expect(page.locator('#app h1')).toHaveText('Estantería A');
   await expect(page.locator('#lis')).toContainText('MO-101');
