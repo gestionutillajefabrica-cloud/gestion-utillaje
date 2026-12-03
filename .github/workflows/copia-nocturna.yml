@@ -28,8 +28,10 @@ jobs:
     steps:
       - name: Comprobar que están los secretos
         run: |
-          if [ -z "$DB" ] || [ -z "$CLAVE" ]; then
-            echo "::error::Faltan los secretos SUPABASE_DB_URL y/o COPIA_CLAVE (Settings → Secrets and variables → Actions)"; exit 1; fi
+          f=0
+          if [ -n "$DB" ]; then echo "SUPABASE_DB_URL: está (${#DB} caracteres)"; else echo "::error::Falta el secreto SUPABASE_DB_URL (o está vacío)"; f=1; fi
+          if [ -n "$CLAVE" ]; then echo "COPIA_CLAVE: está (${#CLAVE} caracteres)"; else echo "::error::Falta el secreto COPIA_CLAVE (o está vacío)"; f=1; fi
+          if [ $f = 1 ]; then echo "::error::Tienen que estar en este repositorio: Settings → Secrets and variables → Actions → pestaña «Secrets» → «Repository secrets», con el nombre exacto."; exit 1; fi
       - name: Revisar cómo está escrita la dirección (sin enseñar la contraseña)
         run: |
           python3 - <<'PY'
