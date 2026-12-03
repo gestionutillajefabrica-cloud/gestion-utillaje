@@ -110,3 +110,17 @@ test('añadir foto a un utillaje y verla en la lista del almacén', async ({ pag
   await expect(page.locator('.itm', { hasText: 'MO-102' }).locator('img.mini')).toBeVisible();
   expect(errores).toEqual([]);
 });
+
+test('dar de alta un utillaje con su foto', async ({ page }) => {
+  const errores = await abrir(page, 'utillaje');
+  await page.click('#nuevo');
+  await page.fill('#co', 'MO-777');
+  await page.fill('#no', 'Molde de prueba con foto');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8Dwn4GBgYGJgYGBgQEAHgQCAZrUk6kAAAAASUVORK5CYII=', 'base64');
+  await page.setInputFiles('#ffu', { name: 'molde.png', mimeType: 'image/png', buffer: png });
+  await expect(page.locator('#fprev')).toBeVisible();
+  await page.click('#f button.p');
+  await expect(page.locator('#panel h2')).toContainText('MO-777');
+  await expect(page.locator('#panel img.foto')).toBeVisible();
+  expect(errores).toEqual([]);
+});

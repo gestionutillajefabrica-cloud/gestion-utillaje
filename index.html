@@ -797,16 +797,22 @@ function formUtillaje(id){
     <label for="ti">Tipo</label><select id="ti" required>${S.tipos.map(t=>`<option value="${e(t.id)}" ${t.id===u?.tipo_id?'selected':''}>${e(t.nombre)}</option>`).join('')}</select>
     <div id="cps"></div>
     ${u?'':`<label for="es">Dónde está ahora</label><div class="row"><select id="es" style="flex:1 1 140px">${Object.entries(ESTADOS).filter(([k])=>k!=='baja').map(([k,v])=>`<option value="${k}" ${k==='almacenado'?'selected':''}>${v}</option>`).join('')}</select><select id="ub" style="flex:2 1 200px">${opcUb()}</select></div>`}
+    <label>Foto (para reconocerlo en el almacén)</label>
+    <div class="row" style="flex-wrap:nowrap"><img id="fprev" class="mini" ${u?.foto?`src="${e(fotoUrl(u.foto))}"`:'hidden'} alt=""><label class="btn" style="margin:0;display:inline-flex;align-items:center;color:var(--ink);font-size:15px"><span id="ftxt">${u?.foto?'Cambiar foto':'Hacer foto'}</span><input type="file" accept="image/*" capture="environment" id="ffu" hidden></label></div>
     <label for="nt">Notas</label><textarea id="nt">${e(u?.notas)}</textarea>
     <div class="row" style="margin-top:14px"><button class="btn p">Guardar</button></div></form>`);
+  $('#ffu').onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#fprev').src=r.result;$('#fprev').hidden=false;$('#ftxt').textContent='Cambiar foto'};r.readAsDataURL(f)};
   const pinta=()=>{const t=byId('tipos',$('#ti').value);$('#cps').innerHTML=(t?.campos||[]).map(c=>`<label for="c-${e(c.clave)}">${e(c.etiqueta)}</label>${campoInput(c,u?.datos?.[c.clave])}`).join('')};
   pinta();$('#ti').onchange=pinta;
   $('#f').onsubmit=ev=>{ev.preventDefault();
     const datos={};$('#cps').querySelectorAll('[data-k]').forEach(i=>{if(i.value!=='')datos[i.dataset.k]=i.type==='number'?+i.value:i.value});
     const o={codigo:$('#co').value.trim(),nombre:$('#no').value.trim(),tipo_id:$('#ti').value,datos,notas:$('#nt').value.trim()};
     if(S.utillajes.some(x=>x.codigo.toLowerCase()===o.codigo.toLowerCase()&&x.id!==id))return toast('Ya existe ese código');
-    intenta(async()=>{if(u){await db.upd('utillajes',id,o);ficha(id)}else{o.estado=$('#es').value;o.ubicacion_id=$('#ub').value||null;const n=await db.ins('utillajes',o);
-      await db.ins('movimientos',{utillaje_id:n.id,usuario:me.nombre,accion:'alta',hacia_id:o.ubicacion_id,notas:'Alta en la app'});ficha(n.id)}toast('Guardado')})};
+    const foto=$('#ffu').files[0];
+    intenta(async()=>{let fid=id;if(u){await db.upd('utillajes',id,o)}else{o.estado=$('#es').value;o.ubicacion_id=$('#ub').value||null;const n=await db.ins('utillajes',o);fid=n.id;
+      await db.ins('movimientos',{utillaje_id:n.id,usuario:me.nombre,accion:'alta',hacia_id:o.ubicacion_id,notas:'Alta en la app'})}
+      if(foto){toast('Subiendo foto…');try{await subirFoto(fid,foto)}catch(err){ficha(fid);return toast('Guardado, pero la foto no se pudo subir: '+(err.message||err))}}
+      ficha(fid);toast('Guardado')})};
 }
 function formMover(id){
   const u=byId('utillajes',id);
