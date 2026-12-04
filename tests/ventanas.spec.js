@@ -8,6 +8,7 @@ test('ventana centrada con Volver y Cerrar (ordenador)', async ({ page }) => {
   await page.locator('tr[data-u]').first().click();             // ficha del utillaje
   await expect(page.locator('#ov')).toBeVisible();
   await expect(page.locator('#panel .vol')).toHaveCount(0);      // primera ventana: sin «Volver»
+  await page.waitForTimeout(250);                                // fin de la animación de entrada
   const caja = await page.locator('#panel').boundingBox();
   expect(Math.abs((caja.x + caja.width / 2) - 640)).toBeLessThan(3); // centrada
   expect(caja.width).toBeLessThan(820);
@@ -24,8 +25,8 @@ test('ventana centrada con Volver y Cerrar (ordenador)', async ({ page }) => {
 test('ventana a pantalla completa en el móvil', async ({ page }) => {
   await abrir(page, 'incidencias', 390);
   await page.click('text=+ Nueva incidencia');
-  const caja = await page.locator('#panel').boundingBox();
-  expect(caja.width).toBeGreaterThan(385);
+  // espera a que acabe la animación de entrada (0,16 s) antes de medir
+  await expect.poll(async () => (await page.locator('#panel').boundingBox()).width).toBeGreaterThan(385);
   await page.keyboard.press('Escape');
   await expect(page.locator('#ov')).toBeHidden();
 });
