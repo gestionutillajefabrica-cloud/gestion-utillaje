@@ -15,7 +15,7 @@
    COLOR: grafito (barra), gris de nave (fondo), blanco (hojas), azul máquina (acciones),
    amarillo seguridad SOLO para marcar dónde estás (pestaña activa y foco).
    TIPO: Barlow (letra de rotulación industrial) para todo; Barlow Semi Condensed para códigos y cifras.
-   LAYOUT: barra superior fija, contenido hasta 1240px, cabecera de página con título y acciones a la derecha,
+   LAYOUT: barra superior fija, contenido hasta 1600px, cabecera de página con título y acciones a la derecha,
    fichas en panel lateral; en móvil todo en una columna. */
 :root{color-scheme:light dark;
 --shell:light-dark(#1d2732,#0f151c);--shell2:light-dark(#2a3644,#18212b);--shtx:#e6ebf1;--shmu:#9aa8b8;
@@ -51,7 +51,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);box
 .btn:disabled{opacity:.45;cursor:default}
 
 /* Estructura */
-.wrap{max-width:1240px;margin:0 auto;padding:22px max(3vw,14px) 72px}
+.wrap{max-width:1600px;margin:0 auto;padding:22px max(3vw,14px) 72px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
 .mute{color:var(--mute)}.sm{font-size:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -68,7 +68,7 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:14px
 
 /* Barra superior (shell) */
 .top{background:var(--shell);color:var(--shtx);position:sticky;top:0;z-index:5;box-shadow:0 1px 0 rgba(0,0,0,.25)}
-.top .in{max-width:1240px;margin:0 auto;padding:10px max(3vw,14px) 0;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap}
+.top .in{max-width:1600px;margin:0 auto;padding:10px max(3vw,14px) 0;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap}
 .brand{font-weight:700;font-size:19px;display:flex;gap:10px;align-items:center;letter-spacing:.005em;margin-right:auto}
 .brand svg{width:30px;height:30px;flex:none}
 .who{font-size:14px;color:var(--shmu)}
@@ -194,6 +194,7 @@ td.nw{white-space:nowrap}.pcb{color:var(--acc);font-weight:600}
   .lis{grid-template-columns:minmax(0,1fr)}
 }
 </style>
+<script>try{const t=localStorage.getItem('utillaje-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -201,7 +202,7 @@ td.nw{white-space:nowrap}.pcb{color:var(--acc);font-weight:600}
 <header class="top">
   <div class="in">
     <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="5" width="11" height="22" rx="1.5" fill="#6f8296"/><rect x="18" y="5" width="11" height="22" rx="1.5" fill="#c7d2de"/><rect x="12" y="9" width="8" height="3" rx="1" fill="#f2b705"/><rect x="12" y="20" width="8" height="3" rx="1" fill="#f2b705"/></svg>Gestión de Utillaje</div>
-    <div class="who" id="who"></div><button class="esc" id="bscan" hidden title="Escanear el QR de un almacén"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><path d="M8 12h8"/></svg><span class="lbl">Escanear QR</span></button><button class="esc" id="bsalir" hidden title="Cerrar sesión">Salir</button>
+    <div class="who" id="who"></div><button class="esc" id="bscan" hidden title="Escanear el QR de un almacén"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><path d="M8 12h8"/></svg><span class="lbl">Escanear QR</span></button><button class="esc" id="btema" title="Cambiar entre claro y oscuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><span class="lbl" id="ltema">Automático</span></button><button class="esc" id="bsalir" hidden title="Cerrar sesión">Salir</button>
     <nav id="nav">
       <a href="#inicio">Inicio</a><a href="#relevo">Relevo</a><a href="#planta">Planta</a><a href="#cambios">Cambios</a><a href="#utillaje">Utillaje</a><a href="#incidencias">Incidencias</a><a href="#almacen">Almacén</a><a href="#pedidos">Pedidos</a><a href="#tablon">Tablón</a><a href="#ajustes">Ajustes</a>
     </nav>
@@ -228,6 +229,13 @@ const uid=()=>(crypto.randomUUID?crypto.randomUUID():'id-'+Date.now()+Math.rando
 const now=()=>new Date().toISOString();
 const fd=d=>d?new Date(d).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+/* Tema claro / oscuro: «Automático» copia el modo del ordenador o del móvil. Se guarda en este navegador. */
+const TEMAS={auto:'Automático',light:'Claro',dark:'Oscuro'},SIG={auto:'light',light:'dark',dark:'auto'};
+function ponTema(t){const h=document.documentElement;if(t==='auto')delete h.dataset.theme;else h.dataset.theme=t;
+  try{t==='auto'?localStorage.removeItem('utillaje-tema'):localStorage.setItem('utillaje-tema',t)}catch{}
+  const l=document.getElementById('ltema'),b=document.getElementById('btema');if(l)l.textContent=TEMAS[t];if(b)b.title='Tema: '+TEMAS[t]+'. Toca para cambiar'}
+document.getElementById('btema').onclick=()=>ponTema(SIG[document.documentElement.dataset.theme||'auto']);
+ponTema(document.documentElement.dataset.theme||'auto');
 const toast=t=>{const x=$('#toast');x.textContent=t;x.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>x.hidden=true,2400)};
 const TABLAS=['perfiles','tipos','ubicaciones','utillajes','movimientos','incidencias','mensajes','relevos','articulos','movimientos_stock','pedidos','cambios'];
 const V2=['relevos','articulos','movimientos_stock','pedidos','cambios'];
