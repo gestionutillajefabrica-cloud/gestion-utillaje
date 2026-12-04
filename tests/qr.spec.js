@@ -86,7 +86,7 @@ test('las etiquetas QR se generan y llevan a la ubicación', async ({ page }) =>
 
 test('un técnico no ve Ajustes, Pedidos ni Relevo, pero sí puede trasladar', async ({ page }) => {
   const errores = await abrir(page, 'inicio', 390, 'Pedro');
-  await expect(page.locator('#who')).toContainText('técnico');
+  await expect(page.locator('#who')).toContainText(/técnico/i);
   for (const v of ['relevo', 'pedidos', 'ajustes']) await expect(page.locator(`nav a[href="#${v}"]`)).toBeHidden();
   await page.goto(page.url().replace(/#.*/, '#ajustes'));
   await expect(page.locator('nav a.on')).toHaveAttribute('href', '#inicio');

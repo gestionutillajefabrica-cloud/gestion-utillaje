@@ -51,7 +51,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);box
 .btn:disabled{opacity:.45;cursor:default}
 
 /* Estructura */
-.wrap{max-width:1600px;margin:0 auto;padding:22px max(3vw,14px) 72px}
+.wrap{max-width:1480px;margin:0 auto;padding:24px clamp(14px,2.5vw,36px) 72px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
 .mute{color:var(--mute)}.sm{font-size:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -66,24 +66,37 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:14px
 .pre{white-space:pre-wrap}
 .scroll{overflow-x:auto}
 
-/* Barra superior (shell) */
-.top{background:var(--shell);color:var(--shtx);position:sticky;top:0;z-index:5;box-shadow:0 1px 0 rgba(0,0,0,.25)}
-.top .in{max-width:1600px;margin:0 auto;padding:10px max(3vw,14px) 0;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap}
-.brand{font-weight:700;font-size:19px;display:flex;gap:10px;align-items:center;letter-spacing:.005em;margin-right:auto}
-.brand svg{width:30px;height:30px;flex:none}
-.who{font-size:14px;color:var(--shmu)}
-.esc{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:5px 12px;border:1px solid #3d4b5b;border-radius:var(--r);background:var(--shell2);color:var(--shtx);font-weight:600;font-size:15px;cursor:pointer}
+/* Barra superior (shell): marca a la izquierda, acciones generales a la derecha */
+.top{background:var(--shell);color:var(--shtx);position:sticky;top:0;z-index:6;height:56px;box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.top .in{height:100%;padding:0 16px 0 18px;display:flex;gap:10px;align-items:center}
+.brand{font-weight:700;font-size:18px;display:flex;gap:10px;align-items:center;letter-spacing:.005em;margin-right:auto;white-space:nowrap}
+.brand svg{width:28px;height:28px;flex:none}
+.who{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--shtx);padding:0 6px;line-height:1.15}
+.who small{display:block;color:var(--shmu);font-size:12.5px}
+.av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#f2b705;color:#1d2732;font-weight:700;font-size:14px}
+.esc{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:5px 12px;border:1px solid #3d4b5b;border-radius:var(--r);background:var(--shell2);color:var(--shtx);font-weight:600;font-size:14.5px;cursor:pointer}
 .esc:hover{border-color:var(--shmu)}
 .esc svg{width:18px;height:18px}
+
+/* Navegación: menú lateral (ordenador), barra de iconos (tablet) y barra inferior (móvil) */
+.lay{display:flex;align-items:flex-start}
+.col{flex:1;min-width:0}
 nav[hidden]{display:none!important}
-nav{display:flex;gap:2px;overflow-x:auto;width:100%;margin-top:4px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);mask-image:linear-gradient(90deg,#000 90%,transparent)}
-nav::-webkit-scrollbar{display:none}
-nav a{flex:none;display:flex;align-items:center;padding:11px 13px 12px;color:var(--shmu);text-decoration:none;font-weight:600;font-size:15.5px;border-bottom:3px solid transparent;white-space:nowrap}
-nav a[hidden]{display:none}nav a:hover{color:var(--shtx)}
-nav a.on{color:#fff;border-bottom-color:var(--seg)}
+nav{position:sticky;top:56px;flex:none;width:232px;height:calc(100dvh - 56px);overflow-y:auto;padding:10px 10px 24px;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+nav .grp{font-size:12.5px;font-weight:600;color:var(--mute);padding:14px 12px 5px}
+nav .grp:first-child{padding-top:4px}
+nav a,nav .mas{position:relative;display:flex;align-items:center;gap:11px;min-height:40px;padding:0 12px;border-radius:var(--r);color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;border:0;background:none;font-family:inherit;cursor:pointer;white-space:nowrap}
+nav a svg,nav .mas svg{width:20px;height:20px;flex:none;color:var(--mute)}
+nav a:hover{background:var(--sunk)}
+nav a.on{background:var(--acc2);color:var(--acc);font-weight:600}
+nav a.on svg{color:var(--acc)}
+nav a.on::before{content:"";position:absolute;left:-10px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--acc)}
+nav a[hidden]{display:none}
+nav .mas{display:none}
+nav .badge{margin-left:auto}
+nav .badge[hidden]{display:none}
 .badge{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--bad);color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center}
-nav .badge{background:#d9352b}
-.banner{background:light-dark(#fff8e1,#2a2410);color:var(--ink);border-bottom:1px solid light-dark(#f0dfa6,#4a3f17);font-size:14px;padding:8px max(3vw,14px);text-align:center}
+.banner{background:light-dark(#fff8e1,#2a2410);color:var(--ink);border-bottom:1px solid light-dark(#f0dfa6,#4a3f17);font-size:14px;padding:8px 24px;text-align:center}
 .banner select{width:auto;min-height:30px;padding:2px 8px;font-size:14px}
 
 /* Estados */
@@ -170,24 +183,44 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--acc2)}
 .etqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(62mm,1fr));gap:4mm;padding:6mm}
 .etq{border:1px dashed #999;border-radius:3mm;padding:4mm;text-align:center;break-inside:avoid;display:flex;flex-direction:column;align-items:center;gap:1mm;font-family:var(--f)}
 .etq img{width:42mm;height:42mm;image-rendering:pixelated}.etq b{font-size:17pt;line-height:1.1;font-family:var(--fc)}.etq span{font-size:9pt;color:#444}.etq small{font-size:7pt;color:#777}
-@media print{.noimp{display:none!important}@page{margin:8mm}}
+@media print{.noimp,nav,.top{display:none!important}@page{margin:8mm}}
 
 td.nw{white-space:nowrap}
 label.row{flex-wrap:nowrap;align-items:center}
 .caml{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:0 16px;align-items:start}.caml>h2,.caml>details,.caml>p{grid-column:1/-1}
+@media(max-width:400px){.who{display:none}.brand{font-size:16px;gap:8px}.top .in{padding:0 10px 0 12px;gap:8px}}
 /* Monitores muy grandes (2K, 4K): todo un poco más grande para que se lea bien */
 @media(min-width:2200px){body{zoom:1.15}}label.row>input{flex:none;margin:0}.pcb{color:var(--acc);font-weight:600}
 .lis{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
 /* Tablet (horizontal y vertical) */
-@media(max-width:1000px){.two.aj{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1100px){.two.aj{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:601px) and (max-width:1100px){
+  nav{width:84px;padding:8px 6px;align-items:stretch}nav .grp{display:none}
+  nav a{flex-direction:column;justify-content:center;gap:3px;min-height:58px;padding:6px 2px;font-size:12px;text-align:center}
+  nav a.on::before{left:-6px}nav .badge{position:absolute;top:4px;right:8px;margin:0;min-width:18px;line-height:18px;font-size:11px;padding:0 5px}
+  .who>span:last-child{display:none}
+}
 @media(min-width:601px) and (max-width:1000px){
   .ut th:nth-child(3),.ut td:nth-child(3),.ut th:nth-child(6),.ut td:nth-child(6),.al th:nth-child(3),.al td:nth-child(3){display:none}
+  .al td:last-child .row{flex-wrap:wrap!important}
 }
 @media(min-width:601px) and (max-width:1100px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* Móvil */
 @media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){
-  .who{display:none}.esc .lbl{display:none}.brand{font-size:17px}.brand svg{width:26px;height:26px}
+  .top{height:52px}nav{top:auto}
+  .lay{display:block}
+  nav{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:15;width:auto;height:auto;padding:4px 4px calc(4px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;border-right:0;border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.08);overflow:visible}
+  nav .grp,nav a.x2{display:none}
+  nav.abierta a.x2:not([hidden]){display:flex}
+  nav a,nav .mas{flex-direction:column;justify-content:center;gap:2px;min-height:54px;padding:4px 0;font-size:11.5px;font-weight:600;color:var(--mute)}
+  nav .mas{display:flex}nav.abierta .mas,nav .mas.on{color:var(--acc)}nav .mas.on svg,nav.abierta .mas svg{color:var(--acc)}nav .mas.on::before{content:"";position:absolute;left:25%;right:25%;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--acc)}
+  nav.abierta{grid-template-columns:repeat(30,minmax(0,1fr))}nav.abierta>a:not(.x2),nav.abierta>.mas{grid-column:span 6}nav.abierta>a.x2{grid-column:span 5;order:-1;font-size:10.5px;letter-spacing:-.01em}
+  nav.abierta>a.x2[hidden]{display:none}
+  nav a.on{background:none}nav a.on::before{left:25%;right:25%;top:0;bottom:auto;width:auto;height:3px;border-radius:0 0 3px 3px}
+  nav .badge{position:absolute;top:3px;left:calc(50% + 6px);margin:0;min-width:17px;line-height:17px;font-size:10.5px;padding:0 4px}
+  .wrap{padding-bottom:96px}
+  .who>span:last-child{display:none}.who{padding:0}.av{width:30px;height:30px}.esc .lbl{display:none}.brand{font-size:17px}.brand svg{width:26px;height:26px}
   .wrap{padding-top:16px}.card{padding:14px}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi{padding:10px 12px 9px;display:flex;align-items:center;gap:10px}.kpi b{font-size:28px;min-width:1.2em}.kpi span{font-size:13.5px;line-height:1.25}
   .pgh .pt{flex:1 1 100%}
@@ -210,14 +243,31 @@ label.row{flex-wrap:nowrap;align-items:center}
   <div class="in">
     <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="5" width="11" height="22" rx="1.5" fill="#6f8296"/><rect x="18" y="5" width="11" height="22" rx="1.5" fill="#c7d2de"/><rect x="12" y="9" width="8" height="3" rx="1" fill="#f2b705"/><rect x="12" y="20" width="8" height="3" rx="1" fill="#f2b705"/></svg>Gestión de Utillaje</div>
     <div class="who" id="who"></div><button class="esc" id="bscan" hidden title="Escanear el QR de un almacén"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><path d="M8 12h8"/></svg><span class="lbl">Escanear QR</span></button><button class="esc" id="btema" title="Cambiar entre claro y oscuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><span class="lbl" id="ltema">Automático</span></button><button class="esc" id="bsalir" hidden title="Cerrar sesión">Salir</button>
-    <nav id="nav">
-      <a href="#inicio">Inicio</a><a href="#relevo">Relevo</a><a href="#planta">Planta</a><a href="#cambios">Cambios</a><a href="#utillaje">Utillaje</a><a href="#incidencias">Incidencias</a><a href="#almacen">Almacén</a><a href="#pedidos">Pedidos</a><a href="#tablon">Tablón</a><a href="#ajustes">Ajustes</a>
-    </nav>
   </div>
 </header>
+<div class="lay">
+<nav id="nav" aria-label="Secciones" hidden>
+  <div class="grp">Operación</div>
+  <a href="#inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span class="t">Inicio</span><span class="badge" hidden></span></a>
+  <a href="#planta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20V9l5 3V9l5 3V5h8v15z"/><path d="M7 16h2M12 16h2M17 16h1"/></svg><span class="t">Planta</span><span class="badge" hidden></span></a>
+  <a href="#cambios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span class="t">Cambios</span><span class="badge" hidden></span></a>
+  <a href="#utillaje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.3-.7-.7-2.3z"/></svg><span class="t">Utillaje</span><span class="badge" hidden></span></a>
+  <a href="#incidencias" class="x2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span class="t">Incidencias</span><span class="badge" hidden></span></a>
+  <div class="grp">Turno</div>
+  <a href="#relevo" class="x2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span class="t">Relevo</span><span class="badge" hidden></span></a>
+  <a href="#tablon" class="x2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span class="t">Tablón</span><span class="badge" hidden></span></a>
+  <div class="grp">Material</div>
+  <a href="#almacen" class="x2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-4 9 4v11H3z"/><path d="M7 19v-7h10v7M7 15h10"/></svg><span class="t">Almacén</span><span class="badge" hidden></span></a>
+  <a href="#pedidos" class="x2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v3H8z"/><path d="M6 5H5v15h14V5h-1"/><path d="M9 12l2 2 4-4"/></svg><span class="t">Pedidos</span><span class="badge" hidden></span></a>
+  <div class="grp">Configuración</div>
+  <a href="#ajustes" class="x2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6A7 7 0 0 0 19 12z"/></svg><span class="t">Ajustes</span><span class="badge" hidden></span></a>
+  <button type="button" id="bmas" class="mas" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span class="t">Más</span><span class="badge" hidden></span></button>
+</nav>
+<div class="col">
 <div class="banner" id="banner" hidden></div>
-
 <main class="wrap" id="app"><p class="mute">Cargando…</p></main>
+</div>
+</div>
 
 <div class="ov" id="ov" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
@@ -236,6 +286,9 @@ const uid=()=>(crypto.randomUUID?crypto.randomUUID():'id-'+Date.now()+Math.rando
 const now=()=>new Date().toISOString();
 const fd=d=>d?new Date(d).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+/* Usuario en la barra de arriba: círculo con su inicial, nombre y rol */
+function quien(n,rol){$('#who').innerHTML=`<span class="av">${e((n||'?').trim().charAt(0).toUpperCase())}</span><span><b>${e(n)}</b><small>${e(rol)}</small></span>`}
+document.getElementById('bmas').onclick=()=>{const n=document.getElementById('nav'),ab=n.classList.toggle('abierta');document.getElementById('bmas').setAttribute('aria-expanded',ab)};
 /* Tema claro / oscuro: «Automático» copia el modo del ordenador o del móvil. Se guarda en este navegador. */
 const TEMAS={auto:'Automático',light:'Claro',dark:'Oscuro'},SIG={auto:'light',light:'dark',dark:'auto'};
 function ponTema(t){const h=document.documentElement;if(t==='auto')delete h.dataset.theme;else h.dataset.theme=t;
@@ -346,8 +399,10 @@ function vista(){
   $('#bscan').hidden=false;
   const nr=sinLeer().length,nb=bajoMinimo().length,nc=cambiosHoy().length;
   document.querySelectorAll('nav a').forEach(a=>{const h=a.getAttribute('href');a.classList.toggle('on',h==='#'+v);
-    const b=h==='#relevo'?nr:h==='#pedidos'?nb:h==='#cambios'?nc:0,base={'#relevo':'Relevo','#pedidos':'Pedidos','#cambios':'Cambios'}[h];if(base)a.innerHTML=base+(b?`<span class="badge">${b}</span>`:'')});
-  document.querySelector('nav a.on')?.scrollIntoView({block:'nearest',inline:'center'});
+    const b=h==='#relevo'?nr:h==='#pedidos'?nb:h==='#cambios'?nc:0,bd=a.querySelector('.badge');if(bd){bd.textContent=b||'';bd.hidden=!b}});
+  const bm=$('#bmas .badge'),fuera=(esGestor()?nr+nb:0);bm.textContent=fuera||'';bm.hidden=!fuera;
+  $('#nav').classList.remove('abierta');$('#bmas').setAttribute('aria-expanded','false');
+  $('#bmas').classList.toggle('on',!!document.querySelector('nav a.on.x2'));
   const f=v.startsWith('lugar-')?()=>lugar(v.slice(6)):{inicio,relevo,planta,cambios,utillaje,incidencias,almacen,pedidos,tablon,ajustes}[v]||inicio;f();
   if(faltaV2)$('#app').insertAdjacentHTML('afterbegin','<p class="card e-abierta">Faltan tablas nuevas: ejecuta en Supabase → SQL Editor los archivos <b>schema_v2.sql</b>, <b>schema_v3.sql</b> o <b>schema_v4.sql</b> que aún no hayas ejecutado, y recarga.</p>');
 }
@@ -1141,7 +1196,7 @@ async function perfil(){
   if(!p){const nombre=ls.get('utillaje-nombre')||user.email.split('@')[0];const r=await sb.from('perfiles').insert({id:user.id,nombre}).select().single();if(r.error)throw r.error;p=r.data}
   return p;
 }
-function pendiente(){$('#nav').hidden=true;$('#bscan').hidden=true;$('#who').textContent=me.nombre;
+function pendiente(){$('#nav').hidden=true;$('#bscan').hidden=true;quien(me.nombre,'Pendiente de aprobar');
   $('#app').innerHTML=`<div class="card" style="max-width:520px;margin:40px auto"><h1>Cuenta pendiente de aprobar</h1>
     <p>Hola, ${e(me.nombre)}. Tu cuenta está creada, pero el administrador todavía tiene que darte acceso. Hasta entonces no puedes ver ni cambiar datos.</p>
     <p class="mute sm">Avisa al administrador para que te apruebe en Ajustes → Usuarios. Cuando lo haga, vuelve a abrir la app.</p>
@@ -1167,7 +1222,7 @@ async function arrancar(){
     }
     await db.cargar();
     if(modo==='prueba'){const p=S.perfiles.find(x=>x.nombre===me.nombre);if(p)me.rol=p.rol;if(me.rol==='pendiente')return pendiente()}
-    $('#nav').hidden=false;$('#who').textContent=me.nombre+' · '+(ROLES[me.rol]||me.rol).toLowerCase();$('#bscan').onclick=()=>escanear(id=>{$('#ov').hidden=true;location.hash='lugar-'+id});vista();
+    $('#nav').hidden=false;quien(me.nombre,ROLES[me.rol]||me.rol);$('#bscan').onclick=()=>escanear(id=>{$('#ov').hidden=true;location.hash='lugar-'+id});vista();
   }catch(err){$('#app').innerHTML=`<div class="card"><h2>No se pudo entrar</h2><p class="mute">${e(traduce(err.message||err))}</p><button class="btn" id="vp">Volver a la pantalla de entrada</button></div>`;$('#vp').onclick=async()=>{try{await sb?.auth.signOut()}catch{}ls.set('utillaje-conexion',null);location.reload()}}
 }
 arrancar();
