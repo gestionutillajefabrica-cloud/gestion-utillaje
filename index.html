@@ -172,7 +172,11 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--acc2)}
 .etq img{width:42mm;height:42mm;image-rendering:pixelated}.etq b{font-size:17pt;line-height:1.1;font-family:var(--fc)}.etq span{font-size:9pt;color:#444}.etq small{font-size:7pt;color:#777}
 @media print{.noimp{display:none!important}@page{margin:8mm}}
 
-td.nw{white-space:nowrap}.pcb{color:var(--acc);font-weight:600}
+td.nw{white-space:nowrap}
+label.row{flex-wrap:nowrap;align-items:center}
+.caml{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:0 16px;align-items:start}.caml>h2,.caml>details,.caml>p{grid-column:1/-1}
+/* Monitores muy grandes (2K, 4K): todo un poco más grande para que se lea bien */
+@media(min-width:2200px){body{zoom:1.15}}label.row>input{flex:none;margin:0}.pcb{color:var(--acc);font-weight:600}
 .lis{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
 /* Tablet (horizontal y vertical) */
 @media(max-width:1000px){.two.aj{grid-template-columns:minmax(0,1fr)}}
@@ -647,7 +651,7 @@ function cambios(){const act=S.cambios.filter(c=>['previsto','en_curso'].include
   const G=[['En curso',act.filter(c=>c.estado==='en_curso')],['Hoy y atrasados',act.filter(c=>c.estado==='previsto'&&dia(c)<=hoy)],['Mañana',act.filter(c=>c.estado==='previsto'&&dia(c)===man)],['Más adelante',act.filter(c=>c.estado==='previsto'&&dia(c)>man)]];
   const hist=S.cambios.filter(c=>['hecho','anulado'].includes(c.estado)).sort((a,b)=>(b.hecho_en||b.fecha_prevista).localeCompare(a.hecho_en||a.fecha_prevista)).slice(0,20);
   $('#app').innerHTML=`<div class="row pgh"><h1 class="pt">Cambios de utillaje</h1>${esGestor()?'<button class="btn p" id="ncam">+ Planificar cambio</button>':''}</div>
-  <div style="max-width:860px">${G.map(([t,l])=>l.length?`<h2 class="h2">${t} (${l.length})</h2>${l.map(camCard).join('')}`:'').join('')||'<p class="card mute">No hay cambios planificados. Pulsa «Planificar cambio» para preparar el siguiente.</p>'}
+  <div class="caml">${G.map(([t,l])=>l.length?`<h2 class="h2">${t} (${l.length})</h2>${l.map(camCard).join('')}`:'').join('')||'<p class="card mute">No hay cambios planificados. Pulsa «Planificar cambio» para preparar el siguiente.</p>'}
   <details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Últimos cambios hechos</summary><div style="margin-top:10px">${hist.map(camCard).join('')||'<p class="mute sm">Ninguno todavía.</p>'}</div></details></div>`;
   const A=$('#app');$('#ncam')?.addEventListener('click',()=>formCambio());
   A.querySelectorAll('[data-emp]').forEach(b=>b.onclick=()=>intenta(async()=>{await db.upd('cambios',b.dataset.emp,{estado:'en_curso',inicio_en:now()});hacerCambio(b.dataset.emp)}));
