@@ -95,7 +95,7 @@ p.e-abierta.card,p.card.e-abierta{border-left:4px solid var(--bad);color:var(--i
 
 /* Código de utillaje: como la placa troquelada del molde */
 .code,.tag{font-family:var(--fc);font-weight:600;letter-spacing:.03em;font-variant-numeric:tabular-nums}
-.code{display:inline-block;padding:0 7px;border:1.5px solid currentColor;border-radius:4px;line-height:1.5;color:var(--ink);background:var(--sunk)}
+.code{display:inline-block;white-space:nowrap;padding:0 7px;border:1.5px solid currentColor;border-radius:4px;line-height:1.5;color:var(--ink);background:var(--sunk)}
 a .code,a.code{color:var(--acc)}
 .tag{display:inline-flex;align-items:center;margin:3px 5px 3px 0;padding:2px 9px;border-radius:4px;font-size:15px;cursor:pointer;background:var(--card);border:1.5px solid currentColor}
 .tag:hover{background:color-mix(in srgb,currentColor 10%,var(--card))}
@@ -125,7 +125,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--acc2)}
 .pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:10px}
 .blk{border:1px solid var(--line);border-radius:6px;padding:10px 12px 12px;background:var(--sunk)}
 .blk .blk{background:var(--card)}
-.card>.pl{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}.blk .pl{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.card>.pl{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}.blk .pl{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
 .blk.maquina{border-top:3px solid var(--ok)}.blk.almacen{border-top:3px solid var(--acc)}
 .blk h4{margin:0 0 6px;font-size:16px;font-weight:600;display:flex;justify-content:space-between;gap:6px;align-items:baseline}
 .blk h4 a{color:var(--ink);text-decoration:none}.blk h4 a:hover{color:var(--acc);text-decoration:underline}
@@ -170,6 +170,14 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--acc2)}
 .etq img{width:42mm;height:42mm;image-rendering:pixelated}.etq b{font-size:17pt;line-height:1.1;font-family:var(--fc)}.etq span{font-size:9pt;color:#444}.etq small{font-size:7pt;color:#777}
 @media print{.noimp{display:none!important}@page{margin:8mm}}
 
+td.nw{white-space:nowrap}.pcb{color:var(--acc);font-weight:600}
+.lis{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+/* Tablet (horizontal y vertical) */
+@media(max-width:1000px){.two.aj{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:601px) and (max-width:1000px){
+  .ut th:nth-child(3),.ut td:nth-child(3),.ut th:nth-child(6),.ut td:nth-child(6),.al th:nth-child(3),.al td:nth-child(3){display:none}
+}
+@media(min-width:601px) and (max-width:1100px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* Móvil */
 @media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){
@@ -183,6 +191,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--acc2)}
   table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.stack tr:last-child{border-bottom:0}
   .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px;font-weight:600}.stack td:empty{display:none}
   .kv{grid-template-columns:8em minmax(0,1fr)}
+  .lis{grid-template-columns:minmax(0,1fr)}
 }
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -467,7 +476,7 @@ function planta(){
   const blk=u=>{const h=hijos(u.id),x=ut(u.id),na=S.articulos.filter(a=>a.ubicacion_id===u.id).length;
     if(filtroPl&&u.clase==='maquina'&&u.categoria!==filtroPl)return '';
     const pc=S.cambios.filter(c=>c.maquina_id===u.id&&['previsto','en_curso'].includes(c.estado)).length;
-    return `<div class="blk ${e(u.clase)}"><h4><span><a href="#lugar-${e(u.id)}">${e(u.nombre)}</a>${pc?` <a href="#cambios" class="sm">· ${pc} cambio${pc>1?'s':''}</a>`:''}</span><span class="sm mute">${u.clase==='maquina'?(x.some(t=>t.estado==='montado')?'en uso':x.some(t=>t.estado==='preparado')?'preparado':'libre'):e(u.categoria||(u.clase==='almacen'?'almacén':''))}</span></h4>${u.clase==='maquina'&&u.categoria?`<div class="sm mute" style="margin:-4px 0 4px">${e(u.categoria)}</div>`:''}
+    return `<div class="blk ${e(u.clase)}"><h4><span><a href="#lugar-${e(u.id)}">${e(u.nombre)}</a></span><span class="sm mute">${u.clase==='maquina'?(x.some(t=>t.estado==='montado')?'en uso':x.some(t=>t.estado==='preparado')?'preparado':'libre'):e(u.categoria||(u.clase==='almacen'?'almacén':''))}</span></h4>${u.clase==='maquina'&&(u.categoria||pc)?`<div class="sm mute" style="margin:-4px 0 4px">${e(u.categoria||'')}${u.categoria&&pc?' · ':''}${pc?`<a href="#cambios" class="pcb">${pc} cambio${pc>1?'s':''} previsto${pc>1?'s':''}</a>`:''}</div>`:''}
       ${x.map(tag).join('')}${na?`<div class="sm mute">${na} artículo${na>1?'s':''} de repuesto</div>`:''}${!x.length&&!h.length&&!na?'<span class="sm mute">Vacío</span>':''}${h.length?`<div class="pl">${h.map(blk).join('')}</div>`:''}</div>`};
   const top=hijos(null),sin=S.utillajes.filter(u=>!u.ubicacion_id&&u.estado!=='baja');
   $('#app').innerHTML=`<div class="row pgh"><h1 class="pt">Planta</h1>
@@ -491,8 +500,8 @@ function almacen(){
     <input id="qa" placeholder="Buscar racor, junta, tornillo, código…" value="${e(filtroA.q)}" style="flex:2 1 220px">
     <select id="ca" style="flex:1 1 150px"><option value="">Todas las categorías</option>${cats.map(c=>`<option ${c===filtroA.cat?'selected':''}>${e(c)}</option>`).join('')}</select>
     <label class="row" style="margin:0;color:var(--ink);font-size:14px;flex:0 0 auto"><input type="checkbox" id="ba" ${filtroA.bajo?'checked':''} style="width:20px;height:20px"> Solo bajo mínimo</label></div>
-  <table class="stack"><thead><tr><th>Código</th><th>Artículo</th><th>Categoría</th><th class="num">Stock</th><th class="num">Mínimo</th><th>Dónde</th><th></th></tr></thead><tbody>
-  ${l.map(a=>{const b=+a.minimo>0&&+a.stock<=+a.minimo;return `<tr class="click" data-a="${e(a.id)}"><td>${e(a.codigo)}</td><td><b>${e(a.nombre)}</b></td><td>${e(a.categoria)}</td><td class="num ${b?'bajo':''}">${e(+a.stock)} ${e(a.unidad)}${b?' ⚠':''}</td><td class="num">${e(+a.minimo)}</td><td class="sm">${e(ruta(a.ubicacion_id))}</td>
+  <table class="stack al"><thead><tr><th>Código</th><th>Artículo</th><th>Categoría</th><th class="num">Stock</th><th class="num">Mínimo</th><th>Dónde</th><th></th></tr></thead><tbody>
+  ${l.map(a=>{const b=+a.minimo>0&&+a.stock<=+a.minimo;return `<tr class="click" data-a="${e(a.id)}"><td class="nw">${e(a.codigo)}</td><td><b>${e(a.nombre)}</b></td><td>${e(a.categoria)}</td><td class="num ${b?'bajo':''}">${e(+a.stock)} ${e(a.unidad)}${b?' ⚠':''}</td><td class="num">${e(+a.minimo)}</td><td class="sm">${e(ruta(a.ubicacion_id))}</td>
     <td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn s" data-st="consumo" data-id="${e(a.id)}">− Sacar</button>${esGestor()?`<button class="btn s" data-st="entrada" data-id="${e(a.id)}">+ Entrar</button>`:''}</div></td></tr>`}).join('')||'<tr><td colspan="7" class="mute">No hay material con esos filtros.</td></tr>'}</tbody></table></div>`;
   $('#qa').oninput=ev=>{filtroA.q=ev.target.value;const p=ev.target.selectionStart;almacen();$('#qa').focus();$('#qa').setSelectionRange(p,p)};
   $('#ca').onchange=ev=>{filtroA.cat=ev.target.value;almacen()};$('#ba').onchange=ev=>{filtroA.bajo=ev.target.checked;almacen()};
@@ -749,7 +758,7 @@ function lugar(id){const u=byId('ubicaciones',id);
     <p class="mute" style="margin-top:0">${e(ruta(id))} · ${u.clase==='maquina'?'Máquina':u.clase==='almacen'?'Almacén':'Ubicación'} · ${aqui.length} utillaje${aqui.length===1?'':'s'}</p>
     ${pc.length?`<p class="card sm">Cambios planificados aquí: ${pc.map(c=>`${e(fd(c.fecha_prevista))} entra ${e(byId('utillajes',c.entra_id)?.codigo||'—')}`).join(' · ')} · <a href="#cambios">Ver</a></p>`:''}
     ${aqui.length>6?'<input id="ql" placeholder="Buscar por código o nombre (ej. 102)" style="margin-bottom:10px">':''}
-    <div class="grid" id="lis" style="max-width:760px">${aqui.map(tarjeta).join('')||`<p class="card mute">${u.clase==='maquina'?'Esta máquina está libre.':'No hay utillaje en esta ubicación.'}</p>`}</div>`;
+    <div class="grid lis" id="lis">${aqui.map(tarjeta).join('')||`<p class="card mute">${u.clase==='maquina'?'Esta máquina está libre.':'No hay utillaje en esta ubicación.'}</p>`}</div>`;
   $('#ql')?.addEventListener('input',ev=>{const q=ev.target.value.toLowerCase().trim();document.querySelectorAll('#lis .itm').forEach(c=>c.hidden=!!q&&!c.dataset.q.includes(q))});
   $('#pcam')?.addEventListener('click',()=>formCambio(null,id));
   $('#app').querySelectorAll('[data-llevar]').forEach(b=>b.onclick=()=>formLlevar(b.dataset.llevar,b.dataset.m));
@@ -854,7 +863,7 @@ function ajustes(){
   const arbol=(padre,n)=>S.ubicaciones.filter(u=>(u.padre_id||null)===padre).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true})).map(u=>`<li style="padding-left:${n*18}px;flex-wrap:nowrap" class="row">${ges?`<input type="checkbox" data-mu="${e(u.id)}" aria-label="Marcar ${e(u.nombre)}" style="width:20px;height:20px;min-height:0;flex:none">`:''}<span style="margin-right:auto;flex:1">${n?'└ ':''}${e(u.nombre)} <span class="sm mute">${e(u.categoria||CLASES[u.clase].split(' (')[0])}</span></span>${ges?`<button class="btn s" data-eu="${e(u.id)}">Editar</button>`:''}</li>`+arbol(u.id,n+1)).join('');
   $('#app').innerHTML=`<h1 style="margin-bottom:4px">Ajustes</h1>
   <p class="mute" style="margin-top:0">Aquí se adapta la app a cada departamento: tipos de utillaje, sus campos y los sitios. Sin tocar código.${ges?'':' Solo el administrador puede cambiarlos.'}</p>
-  <div class="two">
+  <div class="two aj">
     <section class="card"><h2 class="h2">Tipos de utillaje y sus campos</h2>
       ${S.tipos.map(t=>`<div class="sec" style="margin-top:10px;padding-bottom:10px;border-bottom:1px solid var(--line)"><div class="row"><b style="margin-right:auto">${e(t.nombre)}</b>${ges?`<button class="btn s" data-mte="${e(t.id)}">Se monta en${(Array.isArray(t.monta_en)&&t.monta_en.length)?': '+e(t.monta_en.join(', ')):'…'}</button><button class="btn s" data-chkt="${e(t.id)}">Checklist (${(Array.isArray(t.checklist)?t.checklist:[]).length})</button><button class="btn s" data-campo="${e(t.id)}">+ Campo</button>${adm?`<button class="btn s d" data-bt="${e(t.id)}">Quitar tipo</button>`:''}`:''}</div>
         <div class="row sm" style="margin-top:6px">${(t.campos||[]).map((c,i)=>`<span class="chip" style="color:var(--mute);white-space:normal">${e(c.etiqueta)} · ${e(c.tipo)}${c.opciones?': '+e(c.opciones.join(', ')):''}${ges?` <a href="#" data-qc="${e(t.id)}" data-qi="${i}" aria-label="Quitar campo">✕</a>`:''}</span>`).join('')||'<span class="mute">Sin campos propios</span>'}</div></div>`).join('')}
@@ -870,7 +879,7 @@ function ajustes(){
       <div class="row" style="margin-top:8px"><input id="ucat" list="dlc2" placeholder="Categoría (opcional): Inyectora, Centro de mecanizado…" style="flex:1 1 220px">${dlCats('dlc2')}<button class="btn p">Añadir</button></div></form>`:''}
     </section>
   </div>
-  <div class="two">
+  <div class="two aj">
     <section class="card"><h2 class="h2">Conexión</h2>
       ${modo==='prueba'?`<p class="sm">Ahora estás en <b>modo prueba</b>: los datos se guardan solo en este navegador. Para usarla de verdad entre varios gestores, conecta tu proyecto de Supabase.</p>
       <label for="cu">URL del proyecto</label><input id="cu" placeholder="https://xxxx.supabase.co"><label for="ck">Clave anon / publishable</label><input id="ck">
@@ -924,7 +933,7 @@ function ficha(id){
   abrir(cab(e(u.codigo)+' · '+e(u.nombre),e(t?.nombre))+`
   <div class="card">${u.foto?imgFoto(u.foto,`class="foto" alt="Foto de ${e(u.codigo)}"`):''}<div class="row" style="margin-bottom:10px">${chip(u.estado)}<b>${e(ruta(u.ubicacion_id))}</b></div>
     <dl class="kv">${(t?.campos||[]).map(c=>`<dt>${e(c.etiqueta)}</dt><dd>${e(u.datos?.[c.clave]??'—')}</dd>`).join('')}${u.notas?`<dt>Notas</dt><dd>${e(u.notas)}</dd>`:''}</dl>
-    <div class="row" style="margin-top:12px"><button class="btn p" id="mov">Cambiar sitio / estado</button>${u.estado==='preparado'?'<button class="btn p" id="mont">Montar</button>':''}<button class="btn" id="inc">+ Incidencia</button><label class="btn" style="margin:0;display:inline-flex;align-items:center;color:var(--ink);font-size:15px">${u.foto?'Cambiar foto':'Añadir foto'}<input type="file" accept="image/*" capture="environment" id="ffoto" hidden></label>${esGestor()?'<button class="btn" id="edi">Editar</button>':''}${esAdmin()?'<button class="btn d" id="bor" style="margin-left:auto">Borrar</button>':''}</div></div>
+    <div class="row" style="margin-top:12px"><button class="btn p" id="mov">Cambiar sitio / estado</button>${u.estado==='preparado'?'<button class="btn p" id="mont">Montar</button>':''}<button class="btn" id="inc">+ Incidencia</button><label class="btn" style="margin:0;display:inline-flex;align-items:center;color:var(--ink);font-size:15px">${u.foto?'Cambiar foto':'Añadir foto'}<input type="file" accept="image/*" capture="environment" id="ffoto" hidden></label>${esGestor()?'<button class="btn" id="edi">Editar</button>':''}${esAdmin()?'<button class="btn d" id="bor">Borrar</button>':''}</div></div>
   ${inc.some(i=>i.estado==='abierta')?`<p class="card e-abierta" style="margin-top:12px">Tiene incidencias abiertas: revísalas antes de montar.</p>`:''}
   <div class="sec"><h3 class="h2">Incidencias anteriores</h3>${inc.map(i=>`<div class="msg"><a href="#" data-i="${e(i.id)}"><b>${e(i.titulo)}</b></a> ${chip(i.estado)}<div class="sm">${e(i.problema)}</div>${i.solucion?`<div class="sm"><b>Solución:</b> ${e(i.solucion)}</div>`:''}<div class="m">${e(fd(i.fecha))} · ${e(i.usuario)} · ${e(ruta(i.ubicacion_id))}</div></div>`).join('')||'<p class="mute sm">Ninguna. Buen historial.</p>'}</div>
   ${(()=>{const mu=S.movimientos_stock.filter(m=>m.utillaje_id===id&&m.cantidad<0).sort((a,b)=>b.fecha.localeCompare(a.fecha));return mu.length?`<div class="sec"><h3 class="h2">Material usado</h3>${mu.map(m=>{const a=byId('articulos',m.articulo_id);return `<div class="msg"><b>${e(-m.cantidad)} ${e(a?.unidad)}</b> ${e(a?.nombre)}${m.notas?`<div class="sm">${e(m.notas)}</div>`:''}<div class="m">${e(fd(m.fecha))} · ${e(m.usuario)}</div></div>`}).join('')}</div>`:''})()}
