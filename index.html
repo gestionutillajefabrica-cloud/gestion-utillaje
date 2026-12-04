@@ -130,11 +130,13 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--acc2)}
 .blk h4{margin:0 0 6px;font-size:16px;font-weight:600;display:flex;justify-content:space-between;gap:6px;align-items:baseline}
 .blk h4 a{color:var(--ink);text-decoration:none}.blk h4 a:hover{color:var(--acc);text-decoration:underline}
 
-/* Panel lateral (fichas y formularios) */
-.ov{position:fixed;inset:0;background:rgba(12,18,26,.5);display:flex;justify-content:flex-end;z-index:20}
+/* Ventana (fichas y formularios): centrada en ordenador y tablet, pantalla completa en el móvil */
+.ov{position:fixed;inset:0;background:rgba(12,18,26,.55);display:flex;justify-content:center;align-items:center;padding:28px;z-index:20}
 .ov[hidden]{display:none}
-.panel{background:var(--bg);width:min(640px,100%);height:100%;overflow-y:auto;padding:0 max(3vw,18px) 48px;box-shadow:-12px 0 32px rgba(0,0,0,.22)}
-.panel .hd{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin:0 calc(-1 * max(3vw,18px)) 16px;padding:16px max(3vw,18px) 14px;background:var(--card);border-bottom:1px solid var(--line)}
+.panel{background:var(--bg);width:min(780px,100%);max-height:calc(100dvh - 56px);overflow-y:auto;padding:0 28px 28px;border:1px solid var(--line);border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.35);animation:entra .16s ease-out}
+@keyframes entra{from{opacity:0;transform:translateY(8px) scale(.985)}}
+.panel .hd{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin:0 -28px 18px;padding:14px 18px 12px 28px;background:var(--card);border-bottom:1px solid var(--line)}
+.panel .hd>div:first-child{flex:1}.vol{display:inline-flex;align-items:center;gap:4px;margin:0 0 4px -8px;padding:4px 8px;border:0;background:none;color:var(--acc);font:600 15px var(--f);cursor:pointer;border-radius:var(--r)}.vol:hover{background:var(--acc2)}
 .panel .hd h2{font-size:22px}
 .x{border:0;background:none;font-size:28px;line-height:1;cursor:pointer;color:var(--mute);min-width:44px;min-height:44px;border-radius:var(--r)}
 .x:hover{background:var(--sunk);color:var(--ink)}
@@ -192,6 +194,7 @@ td.nw{white-space:nowrap}.pcb{color:var(--acc);font-weight:600}
   .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px;font-weight:600}.stack td:empty{display:none}
   .kv{grid-template-columns:8em minmax(0,1fr)}
   .lis{grid-template-columns:minmax(0,1fr)}
+  .ov{padding:0}.panel{width:100%;height:100%;max-height:none;border:0;border-radius:0;padding:0 16px 40px}.panel .hd{margin:0 -16px 14px;padding:10px 8px 10px 16px}
 }
 </style>
 <script>try{const t=localStorage.getItem('utillaje-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
@@ -928,9 +931,22 @@ function ajustes(){
   A.querySelector('#desc')?.addEventListener('click',async()=>{await sb.auth.signOut();ls.set('utillaje-conexion',null);location.reload()});
 }
 
-/* ---------- Panel lateral (fichas y formularios) ---------- */
-const abrir=h=>{$('#panel').innerHTML=h;$('#ov').hidden=false;$('#panel').scrollTop=0;$('#panel').querySelector('.x')?.addEventListener('click',cerrar)};
-const cerrar=()=>{pararCam();$('#ov').hidden=true;vista()};
+/* ---------- Ventanas (fichas y formularios) ---------- */
+/* Cada ventana recuerda de cuál vienes, para poder «Volver» a ella. */
+let pila=[],actual=null,siguiente=null,volviendo=false;
+const misma=(a,b)=>a&&b&&a.n===b.n&&JSON.stringify(a.a)===JSON.stringify(b.a);
+const abrir=h=>{
+  const abierta=!$('#ov').hidden;
+  if(!abierta)pila=[];
+  else if(!volviendo&&actual&&siguiente&&!misma(actual,siguiente)){const i=pila.findIndex(x=>misma(x,siguiente));if(i>=0)pila=pila.slice(0,i);else pila.push(actual)}
+  if(siguiente&&!misma(actual,siguiente))actual=siguiente;volviendo=false;siguiente=null;
+  $('#panel').innerHTML=h;$('#ov').hidden=false;$('#panel').scrollTop=0;
+  $('#panel').querySelector('.x')?.addEventListener('click',cerrar);
+  const hd=$('#panel .hd>div');
+  if(hd&&pila.length){const b=document.createElement('button');b.type='button';b.className='vol';b.textContent='← Volver';b.onclick=atras;hd.prepend(b)}
+};
+const atras=()=>{pararCam();const p=pila.pop();if(!p)return cerrar();volviendo=true;actual=p;siguiente=p;VENT[p.n](...p.a)};
+const cerrar=()=>{pararCam();pila=[];actual=null;$('#ov').hidden=true;vista()};
 const cab=(t,sub)=>`<div class="hd"><div><h2 style="font-size:22px">${t}</h2>${sub?`<div class="mute sm">${sub}</div>`:''}</div><button class="x" aria-label="Cerrar">×</button></div>`;
 
 function ficha(id){
@@ -1079,6 +1095,9 @@ function formCampo(tid){
 document.addEventListener('click',ev=>{const a=ev.target.closest('[data-u],[data-i],[data-a]');if(!a||a.tagName==='SELECT'||a.tagName==='OPTION')return;
   if(a.closest('form')&&a.tagName!=='A')return;if(ev.target.closest('button'))return;ev.preventDefault();a.dataset.u?ficha(a.dataset.u):a.dataset.a?fichaArt(a.dataset.a):verInc(a.dataset.i)});
 $('#ov').addEventListener('click',ev=>{if(ev.target.id==='ov')cerrar()});
+/* Cada función que abre una ventana avisa de quién es (para «Volver»). */
+const VENT={};const marca=(n,f)=>(VENT[n]=f,function(...a){siguiente={n,a};return f.apply(this,a)});
+escanear=marca('escanear',escanear);verAuditoria=marca('verAuditoria',verAuditoria);ficha=marca('ficha',ficha);fichaArt=marca('fichaArt',fichaArt);formArt=marca('formArt',formArt);formCambio=marca('formCambio',formCambio);formCampo=marca('formCampo',formCampo);formChecklist=marca('formChecklist',formChecklist);formDevolver=marca('formDevolver',formDevolver);formEtiquetas=marca('formEtiquetas',formEtiquetas);formIncidencia=marca('formIncidencia',formIncidencia);formLlevar=marca('formLlevar',formLlevar);formMontaEn=marca('formMontaEn',formMontaEn);formMover=marca('formMover',formMover);formPedido=marca('formPedido',formPedido);formRecibir=marca('formRecibir',formRecibir);formRelevo=marca('formRelevo',formRelevo);formStock=marca('formStock',formStock);formUbic=marca('formUbic',formUbic);formUtillaje=marca('formUtillaje',formUtillaje);hacerCambio=marca('hacerCambio',hacerCambio);verInc=marca('verInc',verInc);
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#ov').hidden)cerrar()});
 addEventListener('hashchange',()=>{pararCam();$('#ov').hidden=true;vista()});
 
