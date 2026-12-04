@@ -54,3 +54,28 @@ test('todo lo que viene de la base de datos se escapa (no se puede inyectar cód
   expect(await page.locator('img[src="x"]').count()).toBe(0);
   expect(errores).toEqual([]);
 });
+
+test('un gestor puede crear y modificar almacenes y tipos, pero no borrarlos', async ({ page }) => {
+  const errores = await abrir(page, 'ajustes', null, 'Beatriz');
+  await page.fill('#un', 'Almacén de útiles');
+  await page.selectOption('#uc', 'almacen');
+  await page.click('#fu button');
+  await expect(page.locator('#app')).toContainText('Almacén de útiles');
+  await page.fill('#nt', 'Matrices');
+  await page.click('#ft button');
+  await expect(page.locator('#app')).toContainText('Matrices');
+  await expect(page.locator('[data-bt]')).toHaveCount(0);
+  await page.locator('.feed li', { hasText: 'Almacén de útiles' }).locator('[data-eu]').click();
+  await expect(page.locator('#qub')).toHaveCount(0);
+  await page.fill('#un2', 'Almacén de útiles N1');
+  await page.click('#f button.p');
+  await expect(page.locator('#toast')).toContainText('Ubicación guardada');
+  expect(errores).toEqual([]);
+});
+
+test('un técnico no puede configurar (no ve Ajustes)', async ({ page }) => {
+  const errores = await abrir(page, 'ajustes', null, 'Pedro');
+  await expect(page.locator('#fu')).toHaveCount(0);
+  await expect(page.locator('#ft')).toHaveCount(0);
+  expect(errores).toEqual([]);
+});

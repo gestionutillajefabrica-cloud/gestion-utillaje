@@ -18,7 +18,7 @@ Sin sesión iniciada **no se ve nada**. Con una cuenta recién creada **tampoco*
 | 5.15 Control de acceso · 8.3 Restricción del acceso | Seguridad por filas (RLS) en **todas** las tablas. Roles: admin, gestor, técnico y pendiente (sin acceso). Cada rol solo ve y cambia lo suyo; la base de datos lo impone aunque alguien salte la app. |
 | 5.16 Gestión de identidades · 5.18 Derechos de acceso | Las cuentas nuevas quedan **pendientes**. El admin las aprueba y puede **quitar el acceso** cuando alguien deja la empresa. |
 | 8.5 Autenticación segura | Email y contraseña de Supabase Auth (contraseñas cifradas). Mínimo 10 caracteres al registrarse. Cierre de sesión por 12 h sin uso y botón «Salir». |
-| 8.2 Derechos de acceso privilegiado | Solo el admin configura, borra, cambia roles y ve la auditoría. El rol no se puede subir uno mismo. |
+| 8.2 Derechos de acceso privilegiado | Gestores: crean y modifican la configuración (ubicaciones, tipos). Solo el admin borra, aprueba cuentas, cambia roles y ve la auditoría. El rol no se puede subir uno mismo. |
 | 8.15 Registro (logs) · 8.16 Seguimiento | Tabla `auditoria`: quién cambió o borró qué y cuándo, con el valor anterior. No se puede modificar ni borrar desde la app. El historial de movimientos tampoco se puede editar. |
 | 5.33 Protección de registros | El nombre de quien hace cada cosa lo pone la base de datos según el usuario conectado: **no se puede suplantar**. |
 | 8.24 Uso de criptografía | Todo viaja cifrado (HTTPS/TLS). Supabase cifra los datos guardados. Las fotos son privadas y se ven con enlaces temporales de 1 hora. |

@@ -26,9 +26,9 @@ for(const f of archivos){
   const s=fs.readFileSync(R+f,'utf8');try{await c.query(s);console.log('OK  ',f)}catch(e){console.log('FALLA',f,'→',e.message);process.exitCode=1;break}
 }
 // --- pruebas de seguridad ---
-const A='00000000-0000-0000-0000-00000000000a',T='00000000-0000-0000-0000-00000000000b',P='00000000-0000-0000-0000-00000000000c';
-await q(`insert into auth.users values ($1,'a@x'),($2,'t@x'),($3,'p@x')`,[A,T,P]);
-await q(`insert into perfiles(id,nombre,rol) values ($1,'Cristian','admin'),($2,'Pedro','tecnico')`,[A,T]);
+const A='00000000-0000-0000-0000-00000000000a',T='00000000-0000-0000-0000-00000000000b',P='00000000-0000-0000-0000-00000000000c',G='00000000-0000-0000-0000-00000000000d';
+await q(`insert into auth.users values ($1,'a@x'),($2,'t@x'),($3,'p@x'),($4,'g@x')`,[A,T,P,G]);
+await q(`insert into perfiles(id,nombre,rol) values ($1,'Cristian','admin'),($2,'Pedro','tecnico'),($3,'Beatriz','gestor')`,[A,T,G]);
 const como=async(uid,sql,p)=>{await q('begin');await q(`set local role authenticated`);await q(`select set_config('request.uid',$1,true)`,[uid]);
   try{const r=await c.query(sql,p);await q('commit');return r}catch(e){await q('rollback');return {error:e.message}}};
 let ok=0,mal=0;const chk=(n,b,extra)=>{b?ok++:mal++;console.log((b?'  ✓ ':'  ✗ ')+n+(b?'':'  '+JSON.stringify(extra)))};
@@ -39,6 +39,16 @@ r=await como(P,`insert into perfiles(id,nombre,rol) values ($1,'Intruso2','admin
 let tp=(await como(A,`insert into tipos(nombre) values ('Moldes') returning id`)).rows[0].id;
 let ub=(await como(A,`insert into ubicaciones(nombre,clase) values ('F21','maquina') returning id`)).rows[0].id;
 let ut=(await como(A,`insert into utillajes(codigo,nombre,tipo_id,ubicacion_id) values ('MO-1','Molde',$1,$2) returning id`,[tp,ub])).rows[0].id;
+// gestores configuran (v8): crean y cambian ubicaciones y tipos; borrar sigue siendo del admin
+r=await como(G,`insert into ubicaciones(nombre,clase) values ('Almacén nuevo','almacen') returning id`);chk('gestor crea un almacén',!r.error&&r.rows?.length===1,r);
+const alm=r.rows?.[0]?.id;
+r=await como(G,`update ubicaciones set nombre='Almacén A' where id=$1 returning nombre`,[alm]);chk('gestor modifica un almacén',r.rows?.[0]?.nombre==='Almacén A',r);
+r=await como(G,`insert into tipos(nombre) values ('Matrices') returning id`);chk('gestor crea un tipo de utillaje',!r.error&&r.rows?.length===1,r);
+r=await como(G,`delete from ubicaciones where id=$1`,[alm]);r=await como(A,`select count(*)::int n from ubicaciones where id=$1`,[alm]);chk('gestor no puede borrar ubicaciones',r.rows[0].n===1,r);
+r=await como(T,`insert into ubicaciones(nombre,clase) values ('X','almacen')`);chk('técnico no puede crear ubicaciones',!!r.error,r);
+r=await como(T,`update ubicaciones set nombre='HACK' where id=$1 returning id`,[alm]);chk('técnico no puede modificar ubicaciones',!r.rows?.length,r);
+r=await como(G,`update perfiles set rol='admin' where id=$1`,[G]);r=await como(A,`select rol from perfiles where id=$1`,[G]);chk('gestor no puede hacerse admin',r.rows[0].rol==='gestor',r);
+r=await como(G,`select count(*)::int n from auditoria`);chk('gestor no ve la auditoría',r.rows?.[0]?.n===0,r);
 r=await como(P,`select count(*)::int n from utillajes`);chk('pendiente no ve el utillaje',r.rows?.[0]?.n===0,r);
 r=await como(P,`select count(*)::int n from perfiles`);chk('pendiente solo ve su propio perfil',r.rows?.[0]?.n===1,r);
 r=await como(P,`insert into movimientos(utillaje_id,usuario,accion) values ($1,'Cristian','montado')`,[ut]);chk('pendiente no puede escribir',!!r.error,r);
