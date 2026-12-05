@@ -30,3 +30,19 @@ test('ventana a pantalla completa en el móvil', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.locator('#ov')).toBeHidden();
 });
+
+// En el móvil arriba solo hay título, QR y el círculo de la cuenta; el resto está en su menú.
+test('menú de la cuenta en el móvil', async ({ page }) => {
+  const errores = await abrir(page, 'inicio', 390);
+  await expect(page.locator('#btema')).toBeHidden();
+  await page.click('#who');
+  await expect(page.locator('#umenu')).toBeVisible();
+  await expect(page.locator('#umenu')).toContainText('Cristian');
+  await page.click('#mtema');
+  await expect(page.locator('#umenu')).toContainText('Tema: Claro');
+  await page.click('#app');                                    // tocar fuera lo cierra
+  await expect(page.locator('#umenu')).toBeHidden();
+  const choca = await page.evaluate(() => { const a = document.querySelector('.brand span').getBoundingClientRect(), b = document.querySelector('#who').getBoundingClientRect(); return a.right > b.left; });
+  expect(choca, 'el título choca con el círculo').toBe(false);
+  expect(errores).toEqual([]);
+});
