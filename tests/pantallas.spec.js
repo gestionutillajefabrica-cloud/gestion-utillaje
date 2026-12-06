@@ -1,7 +1,7 @@
 // Cada apartado se abre sin errores, en ordenador y en móvil.
 const { test, expect } = require('@playwright/test');
 const { abrir } = require('./util');
-const vistas = ['inicio', 'relevo', 'planta', 'cambios', 'utillaje', 'incidencias', 'almacen', 'pedidos', 'tablon', 'ajustes'];
+const vistas = ['inicio', 'relevo', 'planta', 'cambios', 'utillaje', 'referencias', 'incidencias', 'almacen', 'pedidos', 'tablon', 'ajustes'];
 for (const ancho of [1280, 390]) {
   for (const v of vistas) {
     test(`pantalla ${v} (${ancho}px)`, async ({ page }) => {

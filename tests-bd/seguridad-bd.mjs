@@ -62,6 +62,22 @@ r=await como(T,`update perfiles set rol='admin' where id=$1`,[T]);r=await como(A
 r=await como(T,`select count(*)::int n from relevos`);chk('técnico no ve relevos',r.rows?.[0]?.n===0,r);
 let inc=(await como(T,`insert into incidencias(utillaje_id,usuario,titulo) values ($1,'x','Fuga') returning id`,[ut])).rows[0].id;
 r=await como(A,`update incidencias set estado='cerrada',cerrada_por='Otro',usuario='Otro' where id=$1 returning usuario,cerrada_por`,[inc]);chk('al cerrar: autor se conserva y cierra el conectado',r.rows?.[0]?.usuario==='Pedro'&&r.rows?.[0]?.cerrada_por==='Cristian',r);
+// referencias (v9): ver todos los activos, crear y editar gestores, borrar solo admin
+r=await como(G,`insert into referencias(codigo,nombre,cliente,usuario) values ('CB-40','Carcasa bomba','Cliente A','Otro') returning id,usuario`);chk('gestor crea una referencia (y la firma la base de datos)',r.rows?.[0]?.usuario==='Beatriz',r);
+const ref=r.rows?.[0]?.id;
+r=await como(T,`insert into referencias(codigo,nombre) values ('X','x')`);chk('técnico no puede crear referencias',!!r.error,r);
+r=await como(T,`select count(*)::int n from referencias`);chk('técnico sí ve las referencias',r.rows?.[0]?.n===1,r);
+r=await como(P,`select count(*)::int n from referencias`);chk('pendiente no ve las referencias',r.rows?.[0]?.n===0,r);
+r=await como(G,`update utillajes set referencia_id=$1,uso='Molde' where id=$2 returning referencia_id`,[ref,ut]);chk('gestor asigna el utillaje a una referencia',r.rows?.[0]?.referencia_id===ref,r);
+r=await como(T,`update utillajes set referencia_id=null where id=$1`,[ut]);chk('técnico no puede cambiar la referencia de un utillaje',!!r.error,r);
+r=await como(T,`update utillajes set uso='HACK' where id=$1`,[ut]);chk('técnico no puede cambiar el uso',!!r.error,r);
+r=await como(G,`update referencias set usuario='Otro' where id=$1 returning usuario`,[ref]);chk('nadie cambia quién creó la referencia',r.rows?.[0]?.usuario==='Beatriz',r);
+r=await como(G,`delete from referencias where id=$1`,[ref]);r=await como(A,`select count(*)::int n from referencias`);chk('gestor no puede borrar referencias',r.rows[0].n===1,r);
+r=await como(A,`delete from referencias where id=$1`,[ref]);r=await como(A,`select referencia_id from utillajes where id=$1`,[ut]);chk('al borrar una referencia el utillaje se queda sin ella (no se borra)',r.rows?.length===1&&r.rows[0].referencia_id===null,r);
+r=await como(A,`select count(*)::int n from auditoria where tabla='referencias' and accion='DELETE'`);chk('borrar una referencia queda en auditoría',r.rows?.[0]?.n===1,r);
+// el SQL v9 pasa los textos «pieza» antiguos a referencias, y se puede repetir sin romper nada
+await q(`insert into utillajes(codigo,nombre,datos) values ('MO-9','Molde viejo','{"pieza":" Brida 3 "}')`);
+try{await c.query(fs.readFileSync(R+'schema_v9.sql','utf8'));await c.query(fs.readFileSync(R+'schema_v9.sql','utf8'));r=await q(`select r.codigo from utillajes u join referencias r on r.id=u.referencia_id where u.codigo='MO-9'`);chk('v9 crea y enlaza las referencias desde «pieza» (y se puede repetir)',r.rows?.[0]?.codigo==='Brida 3',r.rows)}catch(e){chk('v9 crea y enlaza las referencias desde «pieza» (y se puede repetir)',false,e.message)}
 r=await como(A,`delete from utillajes where id=$1`,[ut]);r=await como(A,`select count(*)::int n from auditoria where tabla='utillajes' and accion='DELETE'`);chk('el borrado queda en auditoría',r.rows?.[0]?.n===1,r);
 r=await como(T,`select count(*)::int n from auditoria`);chk('técnico no ve la auditoría',r.rows?.[0]?.n===0,r);
 r=await como(A,`delete from auditoria`);r=await como(A,`select count(*)::int n from auditoria`);chk('la auditoría no se puede borrar',r.rows[0].n>0,r);

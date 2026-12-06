@@ -2,7 +2,7 @@
 // y los códigos de utillaje y artículos se leen en una sola línea.
 const { test, expect } = require('@playwright/test');
 const { abrir } = require('./util');
-const vistas = ['inicio', 'relevo', 'planta', 'cambios', 'utillaje', 'incidencias', 'almacen', 'pedidos', 'tablon', 'ajustes'];
+const vistas = ['inicio', 'relevo', 'planta', 'cambios', 'utillaje', 'referencias', 'incidencias', 'almacen', 'pedidos', 'tablon', 'ajustes'];
 
 for (const ancho of [768, 820, 1024]) {
   for (const v of vistas) {

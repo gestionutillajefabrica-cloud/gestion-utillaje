@@ -189,7 +189,7 @@ tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--acc2)}
 .etq img{width:42mm;height:42mm;image-rendering:pixelated}.etq b{font-size:17pt;line-height:1.1;font-family:var(--fc)}.etq span{font-size:9pt;color:#444}.etq small{font-size:7pt;color:#777}
 @media print{.noimp,nav,.top{display:none!important}@page{margin:8mm}}
 
-td.nw{white-space:nowrap}
+td.nw{white-space:nowrap}.rfu a{text-decoration:none;color:var(--ink);font-weight:600}.rfu a:hover{color:var(--acc)}
 label.row{flex-wrap:nowrap;align-items:center}
 .caml{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:0 16px;align-items:start}.caml>h2,.caml>details,.caml>p{grid-column:1/-1}
 @media(max-width:400px){.brand{font-size:16.5px;gap:8px}.top .in{padding:0 10px 0 12px;gap:8px}}
@@ -258,6 +258,7 @@ label.row{flex-wrap:nowrap;align-items:center}
   <a href="#planta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20V9l5 3V9l5 3V5h8v15z"/><path d="M7 16h2M12 16h2M17 16h1"/></svg><span class="t">Planta</span><span class="badge" hidden></span></a>
   <a href="#cambios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span class="t">Cambios</span><span class="badge" hidden></span></a>
   <a href="#utillaje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.3-.7-.7-2.3z"/></svg><span class="t">Utillaje</span><span class="badge" hidden></span></a>
+  <a href="#referencias" class="x2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/></svg><span class="t">Referencias</span><span class="badge" hidden></span></a>
   <a href="#incidencias" class="x2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span class="t">Incidencias</span><span class="badge" hidden></span></a>
   <div class="grp">Turno</div>
   <a href="#relevo" class="x2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span class="t">Relevo</span><span class="badge" hidden></span></a>
@@ -314,8 +315,9 @@ function ponTema(t){const h=document.documentElement;if(t==='auto')delete h.data
 document.getElementById('btema').onclick=()=>ponTema(SIG[document.documentElement.dataset.theme||'auto']);
 ponTema(document.documentElement.dataset.theme||'auto');
 const toast=t=>{const x=$('#toast');x.textContent=t;x.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>x.hidden=true,2400)};
-const TABLAS=['perfiles','tipos','ubicaciones','utillajes','movimientos','incidencias','mensajes','relevos','articulos','movimientos_stock','pedidos','cambios'];
-const V2=['relevos','articulos','movimientos_stock','pedidos','cambios'];
+const TABLAS=['perfiles','tipos','ubicaciones','referencias','utillajes','movimientos','incidencias','mensajes','relevos','articulos','movimientos_stock','pedidos','cambios'];
+const V2=['relevos','articulos','movimientos_stock','pedidos','cambios','referencias'];
+let sinRef=false; // true si aún no se ha ejecutado schema_v9.sql (referencias)
 const TURNOS={'Mañana':6,'Tarde':14,'Noche':22};
 const ESTPED={pendiente:'Pendiente',enviado:'Enviado a compras',recibido:'Recibido',anulado:'Anulado'};
 let faltaV2=false;
@@ -336,10 +338,12 @@ function semilla(){
     al=U('Almacén de moldes','almacen'),ea=U('Estantería A','almacen',al.id),eb=U('Estantería B','almacen',al.id),ah=U('Armario herramientas','almacen'),tr=U('Taller de reparación','otro');
   const ub=[n1,n2,c1,c5,cm,f21,f22,f61,m3,m4,al,ea,eb,ah,tr];
   const d=h=>new Date(Date.now()-h*3600e3).toISOString();
-  const X=(codigo,nombre,ti,estado,u,datos)=>({id:uid(),codigo,nombre,tipo_id:t[ti].id,estado,ubicacion_id:u.id,datos,notas:'',creado:d(400)});
-  const ut=[X('MO-101','Molde carcasa bomba',0,'montado',f21,{cavidades:2,pieza:'Carcasa bomba 40',golpes:182400}),X('MO-102','Molde tapa motor',0,'almacenado',ea,{cavidades:4,pieza:'Tapa motor',golpes:95000}),
-    X('MO-115','Molde soporte',0,'reparacion',tr,{cavidades:1,pieza:'Soporte alternador',golpes:301000}),X('MO-120','Molde brida',0,'montado',f61,{cavidades:2,pieza:'Brida 3"',golpes:41000}),
-    X('UM-07','Útil amarre carcasa',1,'montado',m3,{centro:'M3',revision:'2026-10-02'}),X('UM-09','Útil amarre tapa',1,'almacenado',eb,{centro:'M4',revision:'2026-09-15'}),
+  const R=(codigo,nombre,cliente,activa=true)=>({id:uid(),codigo,nombre,cliente,activa,notas:'',datos:{},usuario:'Cristian',creado:d(500)});
+  const rf=[R('CB-40','Carcasa bomba 40','Cliente Norte'),R('TM-12','Tapa motor','Cliente Norte'),R('SA-07','Soporte alternador','Cliente Sur'),R('BR-03','Brida 3"','Cliente Sur'),R('TP-01','Tapón antiguo','Cliente Sur',false)];
+  const X=(codigo,nombre,ti,estado,u,datos,ri,uso)=>({id:uid(),codigo,nombre,tipo_id:t[ti].id,estado,ubicacion_id:u.id,datos,notas:'',creado:d(400),referencia_id:ri==null?null:rf[ri].id,uso:uso||''});
+  const ut=[X('MO-101','Molde carcasa bomba',0,'montado',f21,{cavidades:2,pieza:'Carcasa bomba 40',golpes:182400},0,'Molde'),X('MO-102','Molde tapa motor',0,'almacenado',ea,{cavidades:4,pieza:'Tapa motor',golpes:95000},1,'Molde'),
+    X('MO-115','Molde soporte',0,'reparacion',tr,{cavidades:1,pieza:'Soporte alternador',golpes:301000},2,'Molde'),X('MO-120','Molde brida',0,'montado',f61,{cavidades:2,pieza:'Brida 3"',golpes:41000},3,'Molde'),
+    X('UM-07','Útil amarre carcasa',1,'montado',m3,{centro:'M3',revision:'2026-10-02'},0,'OP10'),X('UM-09','Útil amarre tapa',1,'almacenado',eb,{centro:'M4',revision:'2026-09-15'},1,'OP10'),
     X('HC-210','Fresa Ø12 metal duro',2,'almacenado',ah,{diametro:12,material:'Metal duro'})];
   const mv=[{id:uid(),utillaje_id:ut[0].id,fecha:d(30),usuario:'Beatriz',accion:'montado',desde_id:ea.id,hacia_id:f21.id,notas:'Cambio de referencia'},
     {id:uid(),utillaje_id:ut[2].id,fecha:d(20),usuario:'Juanma',accion:'reparacion',desde_id:f22.id,hacia_id:tr.id,notas:'Rebaba en la partición'},
@@ -365,14 +369,14 @@ function semilla(){
   const ma=new Date();ma.setDate(ma.getDate()+1);ma.setHours(6,0,0,0);const hy=new Date();hy.setHours(hy.getHours()+2,0,0,0);
   const camb=[{id:uid(),fecha_prevista:hy.toISOString(),maquina_id:f21.id,sale_id:ut[0].id,entra_id:ut[1].id,destino_sale_id:ea.id,notas:'Preparar 2 juntas JT-20 y revisar racores.',estado:'previsto',creado_por:'Beatriz',creado:d(5)},
     {id:uid(),fecha_prevista:ma.toISOString(),maquina_id:m4.id,sale_id:null,entra_id:ut[5].id,destino_sale_id:null,notas:'',estado:'previsto',creado_por:'Juanma',creado:d(4)}];
-  return {cambios:camb,perfiles:Object.entries(DEMO).map(([n,r])=>({id:'demo-'+n.toLowerCase(),nombre:n,rol:r})),tipos:t,ubicaciones:ub,utillajes:ut,movimientos:mv,incidencias:inc,mensajes:ms,relevos:rl,articulos:ar,movimientos_stock:ms2,pedidos:pd};
+  return {referencias:rf,cambios:camb,perfiles:Object.entries(DEMO).map(([n,r])=>({id:'demo-'+n.toLowerCase(),nombre:n,rol:r})),tipos:t,ubicaciones:ub,utillajes:ut,movimientos:mv,incidencias:inc,mensajes:ms,relevos:rl,articulos:ar,movimientos_stock:ms2,pedidos:pd};
 }
 
 /* ---------- Capa de datos: el resto de la app no sabe si es prueba o Supabase ---------- */
 const db={
   async cargar(){
     if(modo==='prueba'){S=ls.get('utillaje-demo')||semilla();TABLAS.forEach(t=>S[t]=S[t]||[]);ls.set('utillaje-demo',S);return}
-    const r=await Promise.all(TABLAS.map(t=>sb.from(t).select('*')));faltaV2=false;
+    const r=await Promise.all(TABLAS.map(t=>sb.from(t).select('*')));faltaV2=false;sinRef=!!r[TABLAS.indexOf('referencias')].error;
     r.forEach((x,i)=>{const t=TABLAS[i];if(x.error){if(V2.includes(t)){faltaV2=true;S[t]=[];return}throw x.error}S[t]=x.data});
   },
   async ins(t,o){
@@ -420,8 +424,8 @@ function vista(){
   const bm=$('#bmas .badge'),fuera=(esGestor()?nr+nb:0);bm.textContent=fuera||'';bm.hidden=!fuera;
   $('#nav').classList.remove('abierta');$('#bmas').setAttribute('aria-expanded','false');
   $('#bmas').classList.toggle('on',!!document.querySelector('nav a.on.x2'));
-  const f=v.startsWith('lugar-')?()=>lugar(v.slice(6)):{inicio,relevo,planta,cambios,utillaje,incidencias,almacen,pedidos,tablon,ajustes}[v]||inicio;f();
-  if(faltaV2)$('#app').insertAdjacentHTML('afterbegin','<p class="card e-abierta">Faltan tablas nuevas: ejecuta en Supabase → SQL Editor los archivos <b>schema_v2.sql</b>, <b>schema_v3.sql</b> o <b>schema_v4.sql</b> que aún no hayas ejecutado, y recarga.</p>');
+  const f=v.startsWith('lugar-')?()=>lugar(v.slice(6)):{inicio,relevo,planta,cambios,utillaje,referencias,incidencias,almacen,pedidos,tablon,ajustes}[v]||inicio;f();
+  if(faltaV2)$('#app').insertAdjacentHTML('afterbegin','<p class="card e-abierta">Faltan tablas nuevas: ejecuta en Supabase → SQL Editor los archivos <b>schema_vN.sql</b> que aún no hayas ejecutado (el último es <b>schema_v9.sql</b>), y recarga.</p>');
 }
 function inicio(){
   const c=k=>S.utillajes.filter(u=>u.estado===k).length,ab=S.incidencias.filter(i=>i.estado==='abierta');
@@ -458,24 +462,24 @@ function inicio(){
 }
 function utillaje(){
   const q=filtro.q.toLowerCase();
-  const l=S.utillajes.filter(u=>(!filtro.tipo||u.tipo_id===filtro.tipo)&&(!filtro.estado||u.estado===filtro.estado)&&(!q||(u.codigo+' '+u.nombre+' '+ruta(u.ubicacion_id)+' '+JSON.stringify(u.datos)).toLowerCase().includes(q))).sort((a,b)=>a.codigo.localeCompare(b.codigo));
+  const l=S.utillajes.filter(u=>(!filtro.tipo||u.tipo_id===filtro.tipo)&&(!filtro.estado||u.estado===filtro.estado)&&(!q||(u.codigo+' '+u.nombre+' '+ruta(u.ubicacion_id)+' '+JSON.stringify(u.datos)+' '+txtRef(u)+' '+(u.uso||'')).toLowerCase().includes(q))).sort((a,b)=>a.codigo.localeCompare(b.codigo));
   $('#app').innerHTML=`
   <div class="row pgh"><h1 class="pt">Utillaje <span class="mute sm">${l.length} de ${S.utillajes.length}</span></h1>
     <button class="btn" id="copiar">Copiar listado</button>${esGestor()?'<button class="btn p" id="nuevo">+ Nuevo utillaje</button>':''}</div>
   <div class="card">
     <div class="row" style="margin-bottom:10px">
-      <input id="q" placeholder="Buscar por código, nombre, máquina, pieza…" value="${e(filtro.q)}" style="flex:2 1 240px">
+      <input id="q" placeholder="Buscar por código, nombre, máquina, referencia…" value="${e(filtro.q)}" style="flex:2 1 240px">
       <select id="ft" style="flex:1 1 160px"><option value="">Todos los tipos</option>${S.tipos.map(t=>`<option value="${e(t.id)}" ${t.id===filtro.tipo?'selected':''}>${e(t.nombre)}</option>`).join('')}</select>
       <select id="fe" style="flex:1 1 140px"><option value="">Todos los estados</option>${Object.entries(ESTADOS).map(([k,v])=>`<option value="${k}" ${k===filtro.estado?'selected':''}>${v}</option>`).join('')}</select>
     </div>
     <table class="stack ut"><thead><tr><th>Código</th><th>Nombre</th><th>Tipo</th><th>Estado</th><th>Dónde está</th><th>Último cambio</th></tr></thead>
-    <tbody>${l.map(u=>{const m=ultMov(u.id);return `<tr class="click" data-u="${e(u.id)}"><td><span class="code">${e(u.codigo)}</span></td><td>${e(u.nombre)}</td><td>${e(byId('tipos',u.tipo_id)?.nombre)}</td><td>${chip(u.estado)}</td><td>${e(ruta(u.ubicacion_id))}</td><td class="sm">${m?e(fd(m.fecha)+' · '+m.usuario):''}</td></tr>`}).join('')||'<tr><td colspan="6" class="mute">No hay utillaje con esos filtros.</td></tr>'}</tbody></table>
+    <tbody>${l.map(u=>{const m=ultMov(u.id);return `<tr class="click" data-u="${e(u.id)}"><td><span class="code">${e(u.codigo)}</span></td><td>${e(u.nombre)}${u.referencia_id&&byId('referencias',u.referencia_id)?`<div class="sm mute">${e(txtRef(u))}${u.uso?' · '+e(u.uso):''}</div>`:''}</td><td>${e(byId('tipos',u.tipo_id)?.nombre)}</td><td>${chip(u.estado)}</td><td>${e(ruta(u.ubicacion_id))}</td><td class="sm">${m?e(fd(m.fecha)+' · '+m.usuario):''}</td></tr>`}).join('')||'<tr><td colspan="6" class="mute">No hay utillaje con esos filtros.</td></tr>'}</tbody></table>
   </div>`;
   $('#q').oninput=ev=>{filtro.q=ev.target.value;const p=ev.target.selectionStart;utillaje();$('#q').focus();$('#q').setSelectionRange(p,p)};
   $('#ft').onchange=ev=>{filtro.tipo=ev.target.value;utillaje()};
   $('#fe').onchange=ev=>{filtro.estado=ev.target.value;utillaje()};
   $('#nuevo')?.addEventListener('click',()=>formUtillaje());
-  $('#copiar').onclick=async()=>{const t=['Código\tNombre\tTipo\tEstado\tUbicación',...l.map(u=>[u.codigo,u.nombre,byId('tipos',u.tipo_id)?.nombre||'',ESTADOS[u.estado],ruta(u.ubicacion_id)].join('\t'))].join('\n');try{await navigator.clipboard.writeText(t);toast('Listado copiado: pégalo en Excel')}catch{toast('No se pudo copiar')}};
+  $('#copiar').onclick=async()=>{const t=['Código\tNombre\tTipo\tReferencia\tUso\tEstado\tUbicación',...l.map(u=>[u.codigo,u.nombre,byId('tipos',u.tipo_id)?.nombre||'',txtRef(u),u.uso||'',ESTADOS[u.estado],ruta(u.ubicacion_id)].join('\t'))].join('\n');try{await navigator.clipboard.writeText(t);toast('Listado copiado: pégalo en Excel')}catch{toast('No se pudo copiar')}};
 }
 function incidencias(){
   const l=S.incidencias.filter(i=>filtroInc==='todas'||i.estado===filtroInc).sort((a,b)=>b.fecha.localeCompare(a.fecha));
@@ -731,7 +735,7 @@ function cambios(){const act=S.cambios.filter(c=>['previsto','en_curso'].include
   A.querySelectorAll('[data-edc]').forEach(b=>b.onclick=()=>formCambio(b.dataset.edc));
   A.querySelectorAll('[data-anc]').forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Pulsa otra vez';return}intenta(async()=>{await db.upd('cambios',b.dataset.anc,{estado:'anulado'});vista()})});
 }
-function formCambio(id,maq){const c=id?byId('cambios',id):null,m0=c?.maquina_id||maq||'';
+function formCambio(id,maq,ent0){const c=id?byId('cambios',id):null,m0=c?.maquina_id||maq||'';
   const d0=c?new Date(c.fecha_prevista):(()=>{const x=new Date();x.setHours(x.getHours()+1,0,0,0);return x})();
   const loc=`${ymd(d0)}T${pad(d0.getHours())}:${pad(d0.getMinutes())}`;
   const opU=(sel,excl)=>S.utillajes.filter(u=>u.estado!=='baja'&&u.id!==excl).sort((a,b)=>a.codigo.localeCompare(b.codigo)).map(u=>`<option value="${e(u.id)}" ${u.id===sel?'selected':''}>${e(u.codigo+' · '+u.nombre)} — ${e(ESTADOS[u.estado])}</option>`).join('');
@@ -740,7 +744,7 @@ function formCambio(id,maq){const c=id?byId('cambios',id):null,m0=c?.maquina_id|
     <div style="flex:1 1 200px"><label for="cm">Máquina</label><select id="cm" required><option value="">Elige…</option>${opcUb(['maquina'],m0)}</select></div></div>
     <label for="cs">Sale (lo que está montado)</label><select id="cs"><option value="">— Nada / máquina libre —</option></select>
     <label for="cd">El que sale se guarda en</label><select id="cd"><option value="">— Decidir al hacerlo —</option>${opcUb(['almacen','otro'],c?.destino_sale_id)}</select>
-    <label for="ce">Entra</label><select id="ce" required><option value="">Elige utillaje…</option>${opU(c?.entra_id)}</select>
+    <label for="ce">Entra</label><select id="ce" required><option value="">Elige utillaje…</option>${opU(c?.entra_id||ent0)}</select>
     <div id="cinfo" class="sm"></div>
     <label for="cn">Notas: material a preparar, avisos…</label><textarea id="cn" placeholder="Ej. Preparar 2 juntas JT-32 y el racor de 3/8&quot;">${e(c?.notas)}</textarea>
     <div class="row" style="margin-top:14px"><button class="btn p">Guardar</button></div></form>`);
@@ -1025,6 +1029,67 @@ const atras=()=>{pararCam();const p=pila.pop();if(!p)return cerrar();volviendo=t
 const cerrar=()=>{pararCam();pila=[];actual=null;$('#ov').hidden=true;vista()};
 const cab=(t,sub)=>`<div class="hd"><div><h2 style="font-size:22px">${t}</h2>${sub?`<div class="mute sm">${sub}</div>`:''}</div><button class="x" aria-label="Cerrar">×</button></div>`;
 
+/* ---------- Referencias (las piezas que se fabrican) y sus utillajes ---------- */
+const txtRef=u=>{const r=byId('referencias',u.referencia_id);return r?r.codigo+' · '+r.nombre:''};
+const utDeRef=id=>S.utillajes.filter(u=>u.referencia_id===id&&u.estado!=='baja').sort((a,b)=>(a.uso||'').localeCompare(b.uso||'','es',{numeric:true})||a.codigo.localeCompare(b.codigo,'es',{numeric:true}));
+const dlUsos=()=>`<datalist id="dlus">${[...new Set(['Molde','OP10','OP20','OP30','Control',...S.utillajes.map(u=>u.uso).filter(Boolean)])].map(x=>`<option value="${e(x)}">`).join('')}</datalist>`;
+/* ¿Se puede fabricar? Todos sus utillajes tienen que estar disponibles (no en reparación). */
+function listoRef(id){const l=utDeRef(id),rep=l.filter(u=>u.estado==='reparacion');
+  if(!l.length)return {ok:null,txt:'Sin utillajes',html:'<span class="chip">Sin utillajes</span>'};
+  if(rep.length)return {ok:false,txt:`${rep.length} en reparación`,html:`<span class="chip e-reparacion">${rep.length} en reparación</span>`,rep};
+  return {ok:true,txt:'Todo disponible',html:'<span class="chip e-montado">Todo disponible</span>'}}
+let filtroRef={q:'',act:'activas'};
+function referencias(){
+  if(sinRef){$('#app').innerHTML=`<div class="row pgh"><h1 class="pt">Referencias</h1></div><p class="card e-abierta">Falta ejecutar <b>schema_v9.sql</b> en Supabase → SQL Editor para usar las referencias. Después recarga la página.</p>`;return}
+  const q=filtroRef.q.toLowerCase();
+  const l=S.referencias.filter(r=>(filtroRef.act==='todas'||(filtroRef.act==='activas')===(r.activa!==false))&&(!q||(r.codigo+' '+r.nombre+' '+(r.cliente||'')+' '+utDeRef(r.id).map(u=>u.codigo).join(' ')).toLowerCase().includes(q))).sort((a,b)=>a.codigo.localeCompare(b.codigo,'es',{numeric:true}));
+  $('#app').innerHTML=`<div class="row pgh"><h1 class="pt">Referencias <span class="mute sm">${l.length} de ${S.referencias.length}</span></h1>${esGestor()?'<button class="btn p" id="nref">+ Nueva referencia</button>':''}</div>
+  <div class="card">
+    <div class="row" style="margin-bottom:10px"><input id="qr" placeholder="Buscar por referencia, nombre, cliente o código de utillaje…" value="${e(filtroRef.q)}" style="flex:2 1 240px">
+      <select id="fa" style="flex:1 1 140px">${[['activas','Activas'],['inactivas','Inactivas'],['todas','Todas']].map(([k,v])=>`<option value="${k}" ${k===filtroRef.act?'selected':''}>${v}</option>`).join('')}</select></div>
+    <table class="stack rf"><thead><tr><th>Referencia</th><th>Nombre</th><th>Cliente</th><th>Utillajes</th><th>Para fabricar</th></tr></thead>
+    <tbody>${l.map(r=>{const ut=utDeRef(r.id);return `<tr class="click" data-r="${e(r.id)}"><td class="nw"><b>${e(r.codigo)}</b>${r.activa===false?' <span class="mute sm">inactiva</span>':''}</td><td>${e(r.nombre)}</td><td>${e(r.cliente||'—')}</td><td>${ut.map(u=>`<span class="code">${e(u.codigo)}</span>`).join(' ')||'<span class="mute">—</span>'}</td><td>${listoRef(r.id).html}</td></tr>`}).join('')||`<tr><td colspan="5" class="mute">${S.referencias.length?'No hay referencias con esos filtros.':'Aún no hay referencias. '+(esGestor()?'Crea la primera con «+ Nueva referencia».':'Las dan de alta los gestores.')}</td></tr>`}</tbody></table>
+  </div>`;
+  $('#qr').oninput=ev=>{filtroRef.q=ev.target.value;const p=ev.target.selectionStart;referencias();$('#qr').focus();$('#qr').setSelectionRange(p,p)};
+  $('#fa').onchange=ev=>{filtroRef.act=ev.target.value;referencias()};
+  $('#nref')?.addEventListener('click',()=>formRef());
+  $('#app').querySelectorAll('[data-r]').forEach(t=>t.onclick=()=>fichaRef(t.dataset.r));
+}
+function fichaRef(id){const r=byId('referencias',id);if(!r)return;const l=utDeRef(id),li=listoRef(id),g=esGestor();
+  const sueltos=S.utillajes.filter(u=>!u.referencia_id&&u.estado!=='baja').sort((a,b)=>a.codigo.localeCompare(b.codigo,'es',{numeric:true}));
+  abrir(cab(e(r.codigo)+' · '+e(r.nombre),e(r.cliente||'Sin cliente')+(r.activa===false?' · inactiva':''))+`
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">${li.html}<span class="mute sm">${l.length} utillaje${l.length===1?'':'s'}</span></div>
+    ${li.ok===false?`<p class="e-abierta" style="margin:0 0 10px">No se puede fabricar ahora: ${li.rep.map(u=>e(u.codigo)).join(', ')} en reparación.</p>`:''}
+    <dl class="kv"><dt>Referencia</dt><dd>${e(r.codigo)}</dd><dt>Nombre</dt><dd>${e(r.nombre)}</dd><dt>Cliente</dt><dd>${e(r.cliente||'—')}</dd><dt>Estado</dt><dd>${r.activa===false?'Inactiva (descatalogada)':'Activa'}</dd>${r.notas?`<dt>Notas</dt><dd>${e(r.notas)}</dd>`:''}</dl>
+    ${g?`<div class="row" style="margin-top:12px"><button class="btn" id="edr">Editar</button>${esAdmin()?'<button class="btn d" id="borr">Borrar</button>':''}</div>`:''}
+  </div>
+  <div class="sec"><h3 class="h2">Utillajes de esta referencia</h3>
+    ${l.map(u=>`<div class="msg rfu"><div class="row" style="justify-content:space-between;gap:8px"><a href="#" data-u="${e(u.id)}"><span class="code">${e(u.codigo)}</span> ${e(u.nombre)}</a>${chip(u.estado)}</div>
+      <div class="sm">${u.uso?`<b>${e(u.uso)}</b> · `:''}${e(ruta(u.ubicacion_id))}</div>
+      ${g&&u.estado!=='montado'&&u.estado!=='reparacion'?`<div class="row" style="margin-top:6px"><button class="btn s" data-pc="${e(u.id)}">Planificar montaje</button></div>`:''}</div>`).join('')||'<p class="mute">Aún no tiene utillajes.</p>'}
+    ${g?`<div class="row" style="margin-top:10px"><button class="btn" id="nutr">+ Nuevo utillaje para esta referencia</button>${sueltos.length?`<select id="asig" style="flex:1 1 200px"><option value="">Añadir un utillaje que ya existe…</option>${sueltos.map(u=>`<option value="${e(u.id)}">${e(u.codigo+' · '+u.nombre)}</option>`).join('')}</select>`:''}</div>`:''}
+  </div>`);
+  $('#panel').querySelectorAll('a[data-u]').forEach(a=>a.onclick=ev=>{ev.preventDefault();ficha(a.dataset.u)});
+  $('#panel').querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>formCambio(null,null,b.dataset.pc));
+  $('#edr')?.addEventListener('click',()=>formRef(id));
+  $('#nutr')?.addEventListener('click',()=>{formUtillaje.ref=id;formUtillaje()});
+  $('#asig')?.addEventListener('change',ev=>{const uid=ev.target.value;if(uid)intenta(async()=>{await db.upd('utillajes',uid,{referencia_id:id});fichaRef(id);toast('Utillaje añadido a la referencia')})});
+  $('#borr')?.addEventListener('click',()=>{const b=$('#borr');if(b.dataset.ok)return intenta(async()=>{await db.del('referencias',id);S.utillajes.forEach(u=>{if(u.referencia_id===id)u.referencia_id=null});if(modo==='prueba')ls.set('utillaje-demo',S);cerrar();toast('Referencia borrada (sus utillajes siguen, sin referencia)')});b.dataset.ok=1;b.textContent='Pulsa otra vez para borrar'});
+}
+function formRef(id){const r=id?byId('referencias',id):null;
+  abrir(cab(r?'Editar '+e(r.codigo):'Nueva referencia')+`<form id="f" class="card">
+    <div class="row"><div style="flex:1 1 160px"><label for="rc">Referencia de la pieza</label><input id="rc" required value="${e(r?.codigo)}" placeholder="Ej. CB-40"></div>
+    <div style="flex:2 1 220px"><label for="rn">Nombre</label><input id="rn" required value="${e(r?.nombre)}" placeholder="Ej. Carcasa bomba 40"></div></div>
+    <label for="rl">Cliente</label><input id="rl" value="${e(r?.cliente)}" list="dlcli"><datalist id="dlcli">${[...new Set(S.referencias.map(x=>x.cliente).filter(Boolean))].map(x=>`<option value="${e(x)}">`).join('')}</datalist>
+    <label class="row" style="margin-top:12px"><input type="checkbox" id="ra" ${r?.activa===false?'':'checked'} style="width:22px;height:22px"> Activa (se fabrica ahora)</label>
+    <label for="rt">Notas</label><textarea id="rt">${e(r?.notas)}</textarea>
+    <div class="row" style="margin-top:14px"><button class="btn p">Guardar</button></div></form>`);
+  $('#f').onsubmit=ev=>{ev.preventDefault();
+    const o={codigo:$('#rc').value.trim(),nombre:$('#rn').value.trim(),cliente:$('#rl').value.trim()||null,activa:$('#ra').checked,notas:$('#rt').value.trim()};
+    if(S.referencias.some(x=>x.codigo.toLowerCase()===o.codigo.toLowerCase()&&x.id!==id))return toast('Ya existe esa referencia');
+    intenta(async()=>{let rid=id;if(r)await db.upd('referencias',id,o);else rid=(await db.ins('referencias',{...o,datos:{}})).id;fichaRef(rid);if(location.hash==='#referencias')referencias();toast('Guardado')})};
+}
 function ficha(id){
   const u=byId('utillajes',id);if(!u)return;const t=byId('tipos',u.tipo_id);
   const mv=S.movimientos.filter(m=>m.utillaje_id===id).sort((a,b)=>b.fecha.localeCompare(a.fecha));
@@ -1032,7 +1097,7 @@ function ficha(id){
   const ms=S.mensajes.filter(m=>m.utillaje_id===id).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   abrir(cab(e(u.codigo)+' · '+e(u.nombre),e(t?.nombre))+`
   <div class="card">${u.foto?imgFoto(u.foto,`class="foto" alt="Foto de ${e(u.codigo)}"`):''}<div class="row" style="margin-bottom:10px">${chip(u.estado)}<b>${e(ruta(u.ubicacion_id))}</b></div>
-    <dl class="kv">${(t?.campos||[]).map(c=>`<dt>${e(c.etiqueta)}</dt><dd>${e(u.datos?.[c.clave]??'—')}</dd>`).join('')}${u.notas?`<dt>Notas</dt><dd>${e(u.notas)}</dd>`:''}</dl>
+    <dl class="kv">${(()=>{const rf=byId('referencias',u.referencia_id);return rf?`<dt>Referencia</dt><dd><a href="#" id="verref">${e(rf.codigo)} · ${e(rf.nombre)}</a>${rf.activa===false?' <span class="mute sm">(inactiva)</span>':''}</dd>`:''})()}${u.uso?`<dt>Uso</dt><dd>${e(u.uso)}</dd>`:''}${(t?.campos||[]).map(c=>`<dt>${e(c.etiqueta)}</dt><dd>${e(u.datos?.[c.clave]??'—')}</dd>`).join('')}${u.notas?`<dt>Notas</dt><dd>${e(u.notas)}</dd>`:''}</dl>
     <div class="row" style="margin-top:12px"><button class="btn p" id="mov">Cambiar sitio / estado</button>${u.estado==='preparado'?'<button class="btn p" id="mont">Montar</button>':''}<button class="btn" id="inc">+ Incidencia</button><label class="btn" style="margin:0;display:inline-flex;align-items:center;color:var(--ink);font-size:15px">${u.foto?'Cambiar foto':'Añadir foto'}<input type="file" accept="image/*" capture="environment" id="ffoto" hidden></label>${esGestor()?'<button class="btn" id="edi">Editar</button>':''}${esAdmin()?'<button class="btn d" id="bor">Borrar</button>':''}</div></div>
   ${inc.some(i=>i.estado==='abierta')?`<p class="card e-abierta" style="margin-top:12px">Tiene incidencias abiertas: revísalas antes de montar.</p>`:''}
   <div class="sec"><h3 class="h2">Incidencias anteriores</h3>${inc.map(i=>`<div class="msg"><a href="#" data-i="${e(i.id)}"><b>${e(i.titulo)}</b></a> ${chip(i.estado)}<div class="sm">${e(i.problema)}</div>${i.solucion?`<div class="sm"><b>Solución:</b> ${e(i.solucion)}</div>`:''}<div class="m">${e(fd(i.fecha))} · ${e(i.usuario)} · ${e(ruta(i.ubicacion_id))}</div></div>`).join('')||'<p class="mute sm">Ninguna. Buen historial.</p>'}</div>
@@ -1040,6 +1105,7 @@ function ficha(id){
   <div class="sec"><h3 class="h2">Historial de movimientos</h3>${mv.map(m=>`<div class="msg"><b>${e(txtAcc(m))}</b> ${m.hacia_id?e(ruta(m.hacia_id)):''}${m.desde_id?`<span class="sm mute"> (venía de ${e(ruta(m.desde_id))})</span>`:''}${m.notas?`<div class="sm">${e(m.notas)}</div>`:''}${chkResumen(m.checklist)}<div class="m">${e(fd(m.fecha))} · ${e(m.usuario)}</div></div>`).join('')||'<p class="mute sm">Sin movimientos.</p>'}</div>
   <div class="sec"><h3 class="h2">Comentarios de gestores</h3>${ms.map(m=>msgHTML(m)).join('')}
     <form id="fc" class="row"><input id="tc" placeholder="Escribe un comentario…" required style="flex:1 1 200px"><button class="btn p">Enviar</button></form></div>`);
+  $('#verref')?.addEventListener('click',ev=>{ev.preventDefault();fichaRef(u.referencia_id)});
   $('#mov').onclick=()=>formMover(id);$('#inc').onclick=()=>formIncidencia(id);$('#edi')?.addEventListener('click',()=>formUtillaje(id));$('#mont')?.addEventListener('click',()=>formLlevar(id,u.ubicacion_id));
   $('#ffoto').onchange=ev=>{const f=ev.target.files[0];if(f)intenta(async()=>{toast('Subiendo foto…');await subirFoto(id,f);ficha(id);toast('Foto guardada')})};
   $('#bor')?.addEventListener('click',()=>{const b=$('#bor');if(b.dataset.ok)return intenta(async()=>{await db.del('utillajes',id);['movimientos','incidencias','mensajes'].forEach(t=>S[t]=S[t].filter(m=>m.utillaje_id!==id));if(modo==='prueba')ls.set('utillaje-demo',S);cerrar();toast('Borrado')});b.dataset.ok=1;b.textContent='Pulsa otra vez para borrar'});
@@ -1054,6 +1120,8 @@ function formUtillaje(id){
     <label for="co">Código</label><input id="co" required value="${e(u?.codigo)}" placeholder="Ej. MO-130">
     <label for="no">Nombre</label><input id="no" required value="${e(u?.nombre)}">
     <label for="ti">Tipo</label><select id="ti" required>${S.tipos.map(t=>`<option value="${e(t.id)}" ${t.id===u?.tipo_id?'selected':''}>${e(t.nombre)}</option>`).join('')}</select>
+    ${sinRef?'':`<div class="row"><div style="flex:2 1 220px"><label for="rf">Referencia (pieza)</label><select id="rf"><option value="">— Sin referencia —</option>${S.referencias.filter(x=>x.activa!==false||x.id===u?.referencia_id||x.id===formUtillaje.ref).sort((a,b)=>a.codigo.localeCompare(b.codigo,'es',{numeric:true})).map(x=>`<option value="${e(x.id)}" ${x.id===(u?u.referencia_id:formUtillaje.ref)?'selected':''}>${e(x.codigo+' · '+x.nombre)}${x.activa===false?' (inactiva)':''}</option>`).join('')}</select></div>
+      <div style="flex:1 1 160px"><label for="us">Uso en la referencia</label><input id="us" list="dlus" value="${e(u?.uso)}" placeholder="Molde, OP10, Control…">${dlUsos()}</div></div>`}
     <div id="cps"></div>
     ${u?'':`<label for="es">Dónde está ahora</label><div class="row"><select id="es" style="flex:1 1 140px">${Object.entries(ESTADOS).filter(([k])=>k!=='baja').map(([k,v])=>`<option value="${k}" ${k==='almacenado'?'selected':''}>${v}</option>`).join('')}</select><select id="ub" style="flex:2 1 200px">${opcUb()}</select></div>`}
     <label>Foto (para reconocerlo en el almacén)</label>
@@ -1066,6 +1134,7 @@ function formUtillaje(id){
   $('#f').onsubmit=ev=>{ev.preventDefault();
     const datos={};$('#cps').querySelectorAll('[data-k]').forEach(i=>{if(i.value!=='')datos[i.dataset.k]=i.type==='number'?+i.value:i.value});
     const o={codigo:$('#co').value.trim(),nombre:$('#no').value.trim(),tipo_id:$('#ti').value,datos,notas:$('#nt').value.trim()};
+    if(!sinRef){o.referencia_id=$('#rf').value||null;o.uso=$('#us').value.trim()}formUtillaje.ref=null;
     if(S.utillajes.some(x=>x.codigo.toLowerCase()===o.codigo.toLowerCase()&&x.id!==id))return toast('Ya existe ese código');
     const foto=$('#ffu').files[0];
     intenta(async()=>{let fid=id;if(u){await db.upd('utillajes',id,o)}else{o.estado=$('#es').value;o.ubicacion_id=$('#ub').value||null;const n=await db.ins('utillajes',o);fid=n.id;
@@ -1173,7 +1242,7 @@ document.addEventListener('click',ev=>{const a=ev.target.closest('[data-u],[data
 $('#ov').addEventListener('click',ev=>{if(ev.target.id==='ov')cerrar()});
 /* Cada función que abre una ventana avisa de quién es (para «Volver»). */
 const VENT={};const marca=(n,f)=>(VENT[n]=f,function(...a){siguiente={n,a};return f.apply(this,a)});
-escanear=marca('escanear',escanear);verAuditoria=marca('verAuditoria',verAuditoria);ficha=marca('ficha',ficha);fichaArt=marca('fichaArt',fichaArt);formArt=marca('formArt',formArt);formCambio=marca('formCambio',formCambio);formCampo=marca('formCampo',formCampo);formChecklist=marca('formChecklist',formChecklist);formDevolver=marca('formDevolver',formDevolver);formEtiquetas=marca('formEtiquetas',formEtiquetas);formIncidencia=marca('formIncidencia',formIncidencia);formLlevar=marca('formLlevar',formLlevar);formMontaEn=marca('formMontaEn',formMontaEn);formMover=marca('formMover',formMover);formPedido=marca('formPedido',formPedido);formRecibir=marca('formRecibir',formRecibir);formRelevo=marca('formRelevo',formRelevo);formStock=marca('formStock',formStock);formUbic=marca('formUbic',formUbic);formUtillaje=marca('formUtillaje',formUtillaje);hacerCambio=marca('hacerCambio',hacerCambio);verInc=marca('verInc',verInc);
+escanear=marca('escanear',escanear);verAuditoria=marca('verAuditoria',verAuditoria);ficha=marca('ficha',ficha);fichaArt=marca('fichaArt',fichaArt);formArt=marca('formArt',formArt);formCambio=marca('formCambio',formCambio);formCampo=marca('formCampo',formCampo);formChecklist=marca('formChecklist',formChecklist);formDevolver=marca('formDevolver',formDevolver);formEtiquetas=marca('formEtiquetas',formEtiquetas);formIncidencia=marca('formIncidencia',formIncidencia);formLlevar=marca('formLlevar',formLlevar);formMontaEn=marca('formMontaEn',formMontaEn);formMover=marca('formMover',formMover);formPedido=marca('formPedido',formPedido);formRecibir=marca('formRecibir',formRecibir);formRelevo=marca('formRelevo',formRelevo);formStock=marca('formStock',formStock);formUbic=marca('formUbic',formUbic);formUtillaje=marca('formUtillaje',formUtillaje);hacerCambio=marca('hacerCambio',hacerCambio);verInc=marca('verInc',verInc);fichaRef=marca('fichaRef',fichaRef);formRef=marca('formRef',formRef);
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#ov').hidden)cerrar()});
 addEventListener('hashchange',()=>{pararCam();$('#ov').hidden=true;vista()});
 
